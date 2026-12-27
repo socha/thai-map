@@ -60,6 +60,7 @@ class SavedPlaces {
     }
   }
   focusPlace(place,target=this.primaryMap) {
+    if(target===this.primaryMap&&typeof setViewMode==='function')setViewMode(false);
     target.savedPlaceId=place.id;target.invalidateSize();target.setView([place.lat,place.lng],17,{animate:false});this.highlight(target);this.renderFocus(target);
     if(target===this.primaryMap)document.querySelector('#map').scrollIntoView({block:'center',behavior:'smooth'});
   }
@@ -93,7 +94,12 @@ class SavedPlaces {
         try{this.persist(this.saved.filter(p=>p.id!==place.id));document.querySelector('#hotel-storage-status').textContent=place.name+'を削除しました。';this.message.textContent=place.name+'を削除しました。';if(this.selected?.id===place.id)this.select(null);}
         catch{document.querySelector('#hotel-storage-status').textContent='削除を保存できませんでした。Cookieの設定を確認してください。';this.message.textContent='削除を保存できませんでした。Cookieの設定を確認してください。';}
       });remove.setAttribute('aria-label',place.name+'を保存から削除');
-      item.append(show,remove);list.append(item);
+      item.append(show);
+      if(list.id==='dialog-saved-hotels') {
+        const go=this.action('地図へ',()=>{this.dialog.close();document.querySelector('#area-dialog').close();this.focusPlace(place);});
+        go.setAttribute('aria-label',place.name+'へ移動して拡大');item.append(go);
+      }
+      item.append(remove);list.append(item);
     }
     }
   }
