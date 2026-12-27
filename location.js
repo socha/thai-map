@@ -7,6 +7,7 @@ class LocationDisplay {
     this.watchId = null;
     this.active = false;
     this.position = null;
+    this.stale = false;
     this.generation = 0;
     this.button = document.querySelector('#locate-button');
     this.recenter = document.querySelector('#recenter-location');
@@ -47,6 +48,7 @@ class LocationDisplay {
             this.fail(2); return;
           }
           const firstFix = !this.position;
+          this.stale = false;
           this.position = {latitude,longitude,accuracy};
           for (const target of this.maps.keys()) this.draw(target);
           this.button.setAttribute('aria-busy', 'false');
@@ -78,8 +80,8 @@ class LocationDisplay {
       entry.marker.setLatLng(point);
     }
     const element = entry.marker.getElement();
-    element?.classList.remove('is-stale');
-    if (element) element.querySelector('.gps-label').textContent = '現在地';
+    element?.classList.toggle('is-stale', this.stale);
+    if (element) element.querySelector('.gps-label').textContent = this.stale ? '前回の位置' : '現在地';
   }
 
   center() {
@@ -94,6 +96,7 @@ class LocationDisplay {
     if (this.watchId !== null) navigator.geolocation.clearWatch(this.watchId);
     this.watchId = null;
     this.position = null;
+    this.stale = false;
     for (const [target, entry] of this.maps) {
       if (entry.marker) target.removeLayer(entry.marker);
       if (entry.circle) target.removeLayer(entry.circle);
@@ -110,6 +113,7 @@ class LocationDisplay {
 
   fail(code) {
     if (this.position && code !== 1) {
+      this.stale = true;
       this.message.textContent = '現在地の更新を待っています。表示している点と精度は、最後に取得した位置のものです。';
       for (const entry of this.maps.values()) {
         const element = entry.marker?.getElement();
