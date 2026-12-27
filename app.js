@@ -10,7 +10,7 @@ const THEMES = [
 ];
 const COLORS = {歴史:'#946044',観光:'#a64d7d',商業:'#a46712',業務:'#3f65a1',住宅:'#397859',交通:'#087d85',産業:'#776583',郊外:'#758734'};
 const SOURCES = {city:['52地域の全体図',2],center:['中心市街地の拡大図',3],administrative:['都の外形と主要行政区',1],rail:['鉄道接続・検証資料',8]};
-let areas=[], shown=[], termPattern, map, detailMap, markerLayer;
+let areas=[], shown=[], termPattern, map, detailMap, markerLayer, locationDisplay;
 let category=params.get('category') || 'all';
 let theme=THEMES.some(t=>t[0]===params.get('theme')) ? params.get('theme') : 'all';
 let savedOnly=params.get('saved')==='1', listOnly=params.get('view')==='list';
@@ -131,10 +131,11 @@ function layoutMapLabels() {
   }
 }
 function initMap() {
-  if(!window.L) {$('#map-error').hidden=false;$('#map').addEventListener('click',()=>openSource('city'));document.querySelectorAll('.map-presets button').forEach(b=>b.disabled=true);return;}
+  if(!window.L) {$('#map-error').hidden=false;$('#locate-button').disabled=true;$('#map').addEventListener('click',()=>openSource('city'));document.querySelectorAll('.map-presets button').forEach(b=>b.disabled=true);return;}
   $('#map').replaceChildren();map=L.map('map',{scrollWheelZoom:false,zoomControl:false});
   L.control.zoom({position:'bottomright',zoomInTitle:'地図を拡大',zoomOutTitle:'地図を縮小'}).addTo(map);
   tileLayer(map,()=>{$('#map-error').hidden=false;});markerLayer=L.layerGroup().addTo(map);
+  locationDisplay=new LocationDisplay(map);
   for(const a of areas) {
     const marker=L.marker([a.lat,a.lng],{icon:icon(a),title:`${a.name}の詳細を開く`,alt:`${a.name}の詳細を開く`,keyboard:true,riseOnHover:true});
     marker.on('click',()=>openArea(a,'map'));marker.on('add',()=>marker.getElement()?.setAttribute('aria-label',`${a.name}の詳細を開く`));markers.set(a.id,marker);
@@ -158,15 +159,14 @@ function openArea(area,origin='link') {
   const body=make('div','detail-body'),main=make('div','detail-main'),aside=make('aside','detail-aside');
   main.append(detailSection('この街について',area.summary),detailSection('街歩きの楽しみ方',AREA_DETAILS[area.id-1]),detailSection('訪ねるときのヒント',VISIT_TIPS[area.id-1]),detailSection('見どころ・立ち寄り先',area.guide,'detail-original'));
   const transport=area.summary.split('。').filter(s=>/BTS|MRT|ARL|空港|駅|バス|鉄道/.test(s));
-  main.append(detailSection('移動の手がかり',transport.length?transport.join('。')+'。訪問する施設の名称で、駅からの経路を確認してください。':'元資料には、この地域の詳しい駅・バス停情報はありません。訪問したい施設を先に決め、施設名で経路を確認すると移動を組み立てやすくなります。'));
+  main.append(detailSection('移動の手がかり',transport.length?transport.join('。')+'。訪問する施設の名称で、駅からの経路を確認してください。':'訪問したい施設を先に決め、施設名で経路を確認すると移動を組み立てやすくなります。'));
   if(origin==='list') {
     const section=make('section','detail-map-section');section.append(make('h3','','バンコクの中の位置'));
     const host=make('div');host.id='detail-map';host.setAttribute('aria-label',`${area.name}の位置を示すバンコク地図`);section.append(host);
     const controls=make('div','detail-map-actions');controls.append(button('バンコク全体','',()=>detailMap?.fitBounds(allBounds(),{padding:[20,20]})),button('この地域を拡大','',()=>detailMap?.setView([area.lat,area.lng],14)));
-    const error=make('p','detail-map-error','背景地図を読み込めません。地域検索リンクや元PDFの地図をご利用ください。');error.id='detail-map-error';error.hidden=true;
+    const error=make('p','detail-map-error','背景地図を読み込めません。地域検索リンクをご利用ください。');error.id='detail-map-error';error.hidden=true;
     section.append(controls,error,make('p','','ピンは地域の代表地点です。施設の入口を示すものではありません。'));aside.append(section);
   }
-  const reference=make('section');reference.append(make('h3','','元資料で確認'),make('p','coordinates',`${area.lat.toFixed(3)}° N / ${area.lng.toFixed(3)}° E`),make('p','','PDFに記載された概算の代表座標です。'),link(`地域別解説 · PDF ${area.sourcePage}ページ ↗`,`bangkok_tourism.pdf#page=${area.sourcePage}`),link(`見どころ · PDF ${area.guidePage}ページ ↗`,`bangkok_tourism.pdf#page=${area.guidePage}`));aside.append(reference);
   const nearby=[...areas].filter(a=>a.id!==area.id).sort((a,b)=>distance(area,a)-distance(area,b)).slice(0,3);
   const related=make('section');related.append(make('h3','','近くの地域も見てみる'),make('p','','代表座標が近い地域です。移動時間や経路順を示すものではありません。'));
   for(const next of nearby) related.append(button(`${String(next.id).padStart(2,'0')}  ${next.name}  ↗`,'nearby-button',()=>openArea(next,'link')));
@@ -183,6 +183,7 @@ function initDetailMap(area) {
   detailMap=L.map(host,{scrollWheelZoom:false,zoomControl:false});L.control.zoom({position:'bottomright',zoomInTitle:'地図を拡大',zoomOutTitle:'地図を縮小'}).addTo(detailMap);
   tileLayer(detailMap,()=>{const error=$('#detail-map-error');if(error) error.hidden=false;});
   detailMap.fitBounds(allBounds(),{padding:[20,20]});L.marker([area.lat,area.lng],{icon:icon(area,true),title:area.name,alt:area.name}).addTo(detailMap);detailMap.invalidateSize();
+  locationDisplay?.addMap(detailMap);
 }
 async function copyAreaLink(area) {
   const url=new URL(location.href);url.search='';url.hash=`area-${area.id}`;
@@ -193,7 +194,7 @@ areaDialog.addEventListener('close',()=>{if(detailMap) {detailMap.remove();detai
 $('#close-detail').addEventListener('click',()=>areaDialog.close());$('#close-source').addEventListener('click',()=>sourceDialog.close());sourceDialog.addEventListener('close',updateBodyLock);
 for(const dialog of [areaDialog,sourceDialog]) dialog.addEventListener('click',event=>{const r=dialog.getBoundingClientRect();if(event.target===dialog&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)) dialog.close();});
 function openSource(key) {
-  const [title,page]=SOURCES[key];$('#source-title').textContent=title;$('#source-image').src=`assets/${key}.webp`;$('#source-image').alt=title;$('#source-pdf-link').href=`bangkok_tourism.pdf#page=${page}`;
+  const [title]=SOURCES[key];$('#source-title').textContent=title;$('#source-image').src=`assets/${key}.webp`;$('#source-image').alt=title;$('#source-file-link').href=`assets/${key}.webp`;
   sourceZoom=100;applySourceZoom();sourceDialog.showModal();document.body.classList.add('modal-open');$('.source-canvas').scrollTo(0,0);
 }
 function applySourceZoom() {
@@ -233,7 +234,6 @@ async function init() {
       for(const station of route.stations) {const li=make('li'),area=areas.find(a=>a.name===station);li.append(area?button(station,'',()=>openArea(area,'link')):document.createTextNode(station));list.append(li);}
       content.append(list,make('p','route-note','下線のある地域名から、街の詳細を開けます。'));item.append(content);$('#routes').append(item);
     });
-    source.references.forEach(ref=>$('#references').append(link(ref.title+' ↗',ref.url,'reference-link')));
   } catch {$('#routes-error').hidden=false;}
 }
 init();
