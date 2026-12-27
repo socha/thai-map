@@ -2,7 +2,7 @@
 
 class SavedPlaces {
   constructor(primaryMap, tiles) {
-    this.primaryMap=primaryMap;this.tiles=tiles;this.maps=new Map();this.saved=[];
+    this.primaryMap=primaryMap;this.tiles=tiles;this.maps=new Map();this.focusControls=new Map();this.saved=[];
     this.selected=null;this.preview=null;this.previewMarker=null;this.cache=new Map();
     this.request=null;this.serial=0;this.lastSearch=0;
     this.cookieName='bangkok_saved_places_v1';this.cookiePath=new URL('.',location.href).pathname;
@@ -18,7 +18,7 @@ class SavedPlaces {
         this.saved=data;
       }
     } catch { document.querySelector('#hotel-storage-status').textContent='保存した場所を読み込めませんでした。新しく保存すると上書きされます。'; }
-    this.addMap(primaryMap);this.renderSaved();
+    this.addMap(primaryMap);document.querySelector('#hotel-focus-controls').append(this.focusControl(primaryMap));this.renderSaved();
     document.querySelector('#open-hotels').addEventListener('click',()=>this.open());
     document.querySelector('#close-hotels').addEventListener('click',()=>this.dialog.close());
     document.querySelector('#hotel-form').addEventListener('submit',event=>{event.preventDefault();this.search();});
@@ -39,25 +39,55 @@ class SavedPlaces {
     for(const target of this.maps.keys())this.draw(target);
     this.renderSaved();
   }
-  marker(place,target) {
-    const marker=L.marker([place.lat,place.lng],{title:place.name,alt:place.name,zIndexOffset:4500,icon:L.divIcon({className:'hotel-pin',html:'<span aria-hidden="true">★</span>',iconSize:[30,30],iconAnchor:[15,30]})}).addTo(target);
-    const content=this.el('div','','hotel-popup');content.append(this.el('strong',place.name),this.el('p',place.address));
-    marker.bindPopup(content);return marker;
+  marker(place,target,number=null) {
+    const anchor=this.el('a','','saved-place-link');
+    anchor.href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.lat+','+place.lng)}`;
+    anchor.target='_blank';anchor.rel='noopener noreferrer';anchor.title=place.name+' — Googleマップで開く';anchor.setAttribute('aria-label',place.name+'の位置をGoogleマップで開く（新しいタブ）');
+    anchor.append(this.el('span',number===null?'★':'★'+number,'hotel-symbol'),this.el('span',place.name,'hotel-name'));
+    L.DomEvent.disableClickPropagation(anchor);
+    return L.marker([place.lat,place.lng],{title:place.name,alt:place.name,keyboard:false,zIndexOffset:6500,icon:L.divIcon({className:'hotel-pin',html:anchor,iconSize:[36,36],iconAnchor:[18,36]})}).addTo(target);
   }
   addMap(target) {
     if(this.maps.has(target))return;
     this.maps.set(target,L.layerGroup().addTo(target));
-    target.once('unload',()=>this.maps.delete(target));this.draw(target);
+    target.once('unload',()=>{this.maps.delete(target);this.focusControls.delete(target);});this.draw(target);
   }
-  draw(target) {const group=this.maps.get(target);group.clearLayers();for(const place of this.saved){const marker=this.marker(place,group);marker.placeId=place.id;}}
+  draw(target) {const group=this.maps.get(target);group.clearLayers();this.saved.forEach((place,index)=>{const marker=this.marker(place,group,index+1);marker.placeId=place.id;});this.highlight(target);}
+  highlight(target) {
+    for(const marker of this.maps.get(target)?.getLayers()||[]) {
+      const focused=marker.placeId===target.savedPlaceId;
+      marker.getElement()?.classList.toggle('is-focused',focused);marker.setZIndexOffset(focused?10000:6500);
+    }
+  }
+  focusPlace(place,target=this.primaryMap) {
+    target.savedPlaceId=place.id;target.invalidateSize();target.setView([place.lat,place.lng],17,{animate:false});this.highlight(target);this.renderFocus(target);
+    if(target===this.primaryMap)document.querySelector('#map').scrollIntoView({block:'center',behavior:'smooth'});
+  }
+  focusControl(target) {
+    const host=this.el('div','','saved-place-focus');this.focusControls.set(target,host);this.renderFocus(target);return host;
+  }
+  renderFocus(target) {
+    const host=this.focusControls.get(target);if(!host)return;
+    const previous=host.querySelector('select')?.value;
+    host.replaceChildren();host.hidden=!this.saved.length;if(!this.saved.length)return;
+    const label=this.el('label','保存した場所へ移動');
+    const select=this.el('select');select.id='saved-place-select-'+target.getContainer().id;label.htmlFor=select.id;
+    this.saved.forEach((place,index)=>{const option=this.el('option',`${index+1}. ${place.name}`);option.value=place.id;select.append(option);});
+    select.value=this.saved.some(p=>p.id===target.savedPlaceId)?target.savedPlaceId:this.saved.some(p=>p.id===previous)?previous:this.saved[0].id;
+    select.hidden=this.saved.length<2;
+    const single=this.el('span',this.saved[0].name,'saved-place-single');single.hidden=this.saved.length!==1;
+    const focus=this.action(this.saved.length>1?'選んだ場所を拡大':'この場所を拡大',()=>{const place=this.saved.find(p=>p.id===select.value);if(place)this.focusPlace(place,target);});
+    focus.className='focus-saved-place';host.append(label,select,single,focus);
+  }
   renderSaved() {
+    for(const target of this.focusControls.keys())this.renderFocus(target);
     document.querySelector('#hotel-count').textContent=`${this.saved.length} / 5件`;
     for(const list of [document.querySelector('#saved-hotels'),document.querySelector('#dialog-saved-hotels')]) {
     list.replaceChildren();
     if(!this.saved.length){list.append(this.el('li','宿泊先や行きたい場所を検索して保存できます。','hotel-empty'));continue;}
     for(const place of this.saved) {
       const item=this.el('li');
-      const show=this.action(place.name,()=>{if(list.id==='dialog-saved-hotels'){this.select(place);return;}this.primaryMap.setView([place.lat,place.lng],16,{animate:false});for(const m of this.maps.get(this.primaryMap).getLayers())if(m.placeId===place.id)m.openPopup();document.querySelector('#map').scrollIntoView({block:'center',behavior:'smooth'});});
+      const show=this.action(place.name,()=>{if(list.id==='dialog-saved-hotels'){this.select(place);return;}this.focusPlace(place);});
       show.className='saved-hotel-name';show.setAttribute('aria-label',place.name+'を地図で表示');
       const remove=this.action('削除',()=>{
         try{this.persist(this.saved.filter(p=>p.id!==place.id));document.querySelector('#hotel-storage-status').textContent=place.name+'を削除しました。';this.message.textContent=place.name+'を削除しました。';if(this.selected?.id===place.id)this.select(null);}

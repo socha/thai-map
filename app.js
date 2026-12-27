@@ -203,6 +203,7 @@ function initDetailMap(area) {
   detailMap.areaPoint=[area.lat,area.lng];
   locationDisplay?.addMap(detailMap);
   savedPlaces?.addMap(detailMap);
+  if(savedPlaces)host.parentElement.append(savedPlaces.focusControl(detailMap));
   locationDisplay?.syncDetails();
   if(locationDisplay?.position) locationDisplay.center(detailMap);
 }
