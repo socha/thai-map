@@ -236,7 +236,7 @@ window.addEventListener('hashchange',openHash);
 async function init() {
   try {
     const response=await fetch('areas.json?v=3');if(!response.ok) throw new Error('areas');areas=await response.json();
-    const terms=[...new Set([...PLACE_TERMS,...areas.map(a=>a.name)])].sort((a,b)=>b.length-a.length);
+    const terms=[...new Set([...PLACE_TERMS,...Object.values(AREA_GUIDES).flatMap(guide=>guide.terms||[]),...areas.map(a=>a.name)])].sort((a,b)=>b.length-a.length);
     termPattern=new RegExp(terms.map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
     const categories=[...new Set(areas.map(a=>a.category))];if(!categories.includes(category)) category='all';
     for(const value of categories) {const option=make('option','',value);option.value=value;$('#category').append(option);}
