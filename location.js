@@ -9,6 +9,7 @@ class LocationDisplay {
     this.position = null;
     this.stale = false;
     this.generation = 0;
+    this.pendingCenters = new Set();
     this.button = document.querySelector('#recenter-location');
     this.status = document.querySelector('#location-status');
     this.message = document.querySelector('#location-message');
@@ -42,7 +43,10 @@ class LocationDisplay {
 
   showOnMap(target) {
     if (this.position) this.center(target);
-    else if (!this.active) this.start();
+    else {
+      this.pendingCenters.add(target);
+      if (!this.active) this.start();
+    }
   }
 
   start() {
@@ -74,8 +78,9 @@ class LocationDisplay {
           this.coordinates.textContent = `緯度 ${latitude.toFixed(6)} / 経度 ${longitude.toFixed(6)} · 精度の目安 ±${Math.round(accuracy).toLocaleString('ja-JP')} m`;
           this.coordinates.hidden = false;
           if (firstFix) {
-            this.center();
             for (const target of this.maps.keys()) if (target !== this.primaryMap) this.center(target);
+            for (const target of this.pendingCenters) if (this.maps.has(target)) this.center(target);
+            this.pendingCenters.clear();
           }
           this.syncDetails();
         },
@@ -120,6 +125,7 @@ class LocationDisplay {
     this.watchId = null;
     this.position = null;
     this.stale = false;
+    this.pendingCenters.clear();
     for (const [target, entry] of this.maps) {
       if (entry.marker) target.removeLayer(entry.marker);
       if (entry.circle) target.removeLayer(entry.circle);
