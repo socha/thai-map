@@ -144,6 +144,7 @@ function initMap() {
   $('#map-all').addEventListener('click',()=>map.fitBounds(allBounds(),{padding:[35,35]}));
   $('#map-center').addEventListener('click',()=>map.setView([13.752,100.548],13));$('#map-results').addEventListener('click',fitResults);
   new ResizeObserver(()=>{map.invalidateSize();layoutMapLabels();}).observe($('#map'));
+  locationDisplay.start();
 }
 function detailSection(title,text,className='') {
   const section=make('section');section.append(make('h3','',title));const p=make('p',className);p.append(linkedText(text));section.append(p);return section;
