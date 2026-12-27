@@ -3,6 +3,12 @@
 // Search aliases only: results and coordinates always come from the live provider.
 // Do not replace unknown names or infer a hotel branch from a brand name.
 const JAPANESE_PLACE_NAMES = [
+  ['王宮','Grand Palace'],['ワットプラケオ','Wat Phra Kaew'],['サナームルアン','Sanam Luang'],['ミュージアムサイアム','Museum Siam'],
+  ['ワットサケット','Wat Saket'],['ワットトライミット','Wat Traimit'],['ワットマンコン','Wat Mangkon'],['ワットパクナム','Wat Paknam'],
+  ['ジムトンプソンの家','Jim Thompson House'],['ジムトンプソン','Jim Thompson'],['エラワン廟','Erawan Shrine'],
+  ['ルンピニー公園','Lumphini Park'],['ベンジャキティ公園','Benjakitti Park'],['ベンチャシリ公園','Benchasiri Park'],
+  ['サイアムパラゴン','Siam Paragon'],['エムクオーティエ','EmQuartier'],['エンポリアム','Emporium'],['エムスフィア','EmSphere'],
+  ['チャトゥチャック市場','Chatuchak Market'],['チャトチャック市場','Chatuchak Market'],['アジアティーク','Asiatique'],['リバーシティ','River City'],['マハナコン','Mahanakhon'],
   ['マンダリンオリエンタル','Mandarin Oriental'],['マンダリン','Mandarin'],
   ['オークラプレステージ','Okura Prestige'],['オークラ','Okura'],
   ['グランドニッコー','Grand Nikko'],['ニッコー','Nikko'],['日航','Nikko'],

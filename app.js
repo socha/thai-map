@@ -10,7 +10,7 @@ const THEMES = [
 ];
 const COLORS = {歴史:'#946044',観光:'#a64d7d',商業:'#a46712',業務:'#3f65a1',住宅:'#397859',交通:'#087d85',産業:'#776583',郊外:'#758734'};
 const SOURCES = {city:['52地域の全体図',2],center:['中心市街地の拡大図',3],administrative:['都の外形と主要行政区',1],rail:['鉄道接続・検証資料',8]};
-let areas=[], shown=[], termPattern, map, detailMap, markerLayer, locationDisplay, savedPlaces;
+let areas=[], shown=[], termPattern, map, detailMap, markerLayer, locationDisplay, savedPlaces, routePlanner;
 let category=params.get('category') || 'all';
 let theme=THEMES.some(t=>t[0]===params.get('theme')) ? params.get('theme') : 'all';
 let savedOnly=params.get('saved')==='1', listOnly=params.get('view')==='list';
@@ -140,6 +140,8 @@ function initMap() {
   locationDisplay=new LocationDisplay(map);
   savedPlaces=new SavedPlaces(map,tileLayer);$('#open-hotels').disabled=false;
   $('#nav-places').disabled=false;
+  routePlanner=new RoutePlanner(map,tileLayer);$('#nav-route').disabled=false;
+  savedPlaces.renderSaved();savedPlaces.syncRouteButton();
   for(const a of areas) {
     const marker=L.marker([a.lat,a.lng],{icon:icon(a),title:`${a.name}の詳細を開く`,alt:`${a.name}の詳細を開く`,keyboard:true,riseOnHover:true});
     marker.on('click',()=>openArea(a,'map'));marker.on('add',()=>marker.getElement()?.setAttribute('aria-label',`${a.name}の詳細を開く`));markers.set(a.id,marker);
@@ -163,12 +165,21 @@ function openArea(area,origin='link') {
   actions.append(saveButton(area,true),button('✎ メモ','detail-memo',()=>personalMemo.open()),button('リンクをコピー','',()=>copyAreaLink(area)),link('Google マップで地域を検索 ↗',`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('バンコク '+area.name)}`));
   hero.append(kicker,title,actions);
   if(savedPlaces) actions.append(button('ホテル・保存した場所','',()=>savedPlaces.open()));
+  if(routePlanner)actions.append(button('ルートを編集','detail-route',()=>routePlanner.open()));
   const body=make('div','detail-body'),main=make('div','detail-main'),aside=make('aside','detail-aside');
   const guide=AREA_GUIDES[area.id];
   const highlights=make('section','detail-highlights');highlights.append(make('h3','','見どころと楽しみ方'));
   for(const [name,description] of guide.highlights) {
     const item=make('div','detail-highlight'),heading=make('h4'),paragraph=make('p');
-    heading.append(linkedText(name));paragraph.append(linkedText(description));item.append(heading,paragraph);highlights.append(item);
+    heading.append(linkedText(name));paragraph.append(linkedText(description));item.append(heading,paragraph);
+    if(routePlanner) {
+      const choices=[...new Set([...heading.querySelectorAll('.place-link')].map(a=>a.textContent))];if(!choices.length)choices.push(name);
+      const tools=make('div','highlight-route-tools'),select=make('select');select.setAttribute('aria-label',name+'からルートに追加する施設');
+      for(const choice of choices){const option=make('option','',choice);option.value=choice;select.append(option);}
+      if(choices.length>1)tools.append(select);
+      const add=button('＋ 位置を確認してルートへ','',()=>routePlanner.findPlace(select.value));tools.append(add);item.append(tools);
+    }
+    highlights.append(item);
   }
   main.append(detailSection('この街について',guide.overview),highlights,detailSection('街歩きの組み立て方',guide.walk),detailSection('訪ねるときのヒント',VISIT_TIPS[area.id-1]),detailSection('ほかにも立ち寄りたい場所',area.guide,'detail-original'));
   const transport=area.summary.split('。').filter(s=>/BTS|MRT|ARL|空港|駅|バス|鉄道/.test(s));

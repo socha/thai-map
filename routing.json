@@ -1,0 +1,4 @@
+{
+  "walking": "https://routing.openstreetmap.de/routed-foot/route/v1/driving/",
+  "driving": "https://routing.openstreetmap.de/routed-car/route/v1/driving/"
+}
