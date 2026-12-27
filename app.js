@@ -170,8 +170,10 @@ function openArea(area,origin='link') {
     const section=make('section','detail-map-section');section.append(make('h3','','バンコクの中の位置'));
     const host=make('div');host.id='detail-map';host.setAttribute('aria-label',`${area.name}の位置を示すバンコク地図`);section.append(host);
     const controls=make('div','detail-map-actions');controls.append(button('バンコク全体','',()=>detailMap?.fitBounds(allBounds(),{padding:[20,20]})),button('この地域を拡大','',()=>detailMap?.setView([area.lat,area.lng],14)));
+    const locate=button('◎ 現在地を表示','',()=>{if(detailMap) locationDisplay?.showOnMap(detailMap);});locate.id='detail-locate';controls.append(locate);
+    const locationMessage=make('p');locationMessage.id='detail-location-message';locationMessage.setAttribute('role','status');
     const error=make('p','detail-map-error','背景地図を読み込めません。地域検索リンクをご利用ください。');error.id='detail-map-error';error.hidden=true;
-    section.append(controls,error,make('p','','ピンは地域の代表地点です。施設の入口を示すものではありません。'));aside.append(section);
+    section.append(controls,locationMessage,error,make('p','','ピンは地域の代表地点です。施設の入口を示すものではありません。'));aside.append(section);
   }
   const nearby=[...areas].filter(a=>a.id!==area.id).sort((a,b)=>distance(area,a)-distance(area,b)).slice(0,3);
   const related=make('section');related.append(make('h3','','近くの地域も見てみる'),make('p','','代表座標が近い地域です。移動時間や経路順を示すものではありません。'));
@@ -195,7 +197,10 @@ function initDetailMap(area) {
   detailMap=L.map(host,{scrollWheelZoom:false,zoomControl:false});L.control.zoom({position:'bottomright',zoomInTitle:'地図を拡大',zoomOutTitle:'地図を縮小'}).addTo(detailMap);
   tileLayer(detailMap,()=>{const error=$('#detail-map-error');if(error) error.hidden=false;});
   detailMap.fitBounds(allBounds(),{padding:[20,20]});L.marker([area.lat,area.lng],{icon:icon(area,true),title:area.name,alt:area.name}).addTo(detailMap);detailMap.invalidateSize();
+  detailMap.areaPoint=[area.lat,area.lng];
   locationDisplay?.addMap(detailMap);
+  locationDisplay?.syncDetails();
+  if(locationDisplay?.position) locationDisplay.center(detailMap);
 }
 async function copyAreaLink(area) {
   const url=new URL(location.href);url.search='';url.hash=`area-${area.id}`;

@@ -27,11 +27,23 @@ class LocationDisplay {
     if (this.position) this.draw(target);
   }
 
+  syncDetails() {
+    const button = document.querySelector('#detail-locate');
+    const message = document.querySelector('#detail-location-message');
+    if (button) button.textContent = this.position ? '◎ 現在地と地域を表示' : this.active ? '現在地を取得中…' : '◎ 現在地を表示';
+    if (message) message.textContent = this.active || this.position || !this.status.hidden ? this.message.textContent : '現在地を表示すると、この地図にも青い点が表示されます。';
+  }
+
+  showOnMap(target) {
+    if (this.position) this.center(target);
+    else if (!this.active) this.start();
+  }
+
   start() {
     this.status.hidden = false;
     if (!window.isSecureContext || !navigator.geolocation) {
       this.message.textContent = 'このブラウザでは現在地を取得できません。HTTPSでサイトを開くか、位置情報に対応したブラウザをお使いください。';
-      return;
+      this.syncDetails();return;
     }
     this.active = true;
     const generation = ++this.generation;
@@ -39,6 +51,7 @@ class LocationDisplay {
     this.button.setAttribute('aria-pressed', 'true');
     this.button.setAttribute('aria-busy', 'true');
     this.message.textContent = '現在地を取得しています。確認画面が出たら、位置情報の利用を許可してください。';
+    this.syncDetails();
     try {
       this.watchId = navigator.geolocation.watchPosition(
         position => {
@@ -56,7 +69,11 @@ class LocationDisplay {
           this.coordinates.textContent = `緯度 ${latitude.toFixed(6)} / 経度 ${longitude.toFixed(6)} · 精度の目安 ±${Math.round(accuracy).toLocaleString('ja-JP')} m`;
           this.coordinates.hidden = false;
           this.recenter.hidden = false;
-          if (firstFix) this.center();
+          if (firstFix) {
+            this.center();
+            for (const target of this.maps.keys()) if (target !== this.primaryMap) this.center(target);
+          }
+          this.syncDetails();
         },
         error => { if (this.active && generation === this.generation) this.fail(error.code); },
         {enableHighAccuracy:true, maximumAge:10000, timeout:20000}
@@ -84,10 +101,12 @@ class LocationDisplay {
     if (element) element.querySelector('.gps-label').textContent = this.stale ? '前回の位置' : '現在地';
   }
 
-  center() {
-    const entry = this.maps.get(this.primaryMap);
+  center(target=this.primaryMap) {
+    const entry = this.maps.get(target);
     if (!this.position || !entry?.circle) return;
-    this.primaryMap.fitBounds(entry.circle.getBounds(), {padding:[45,45],maxZoom:15});
+    const bounds=entry.circle.getBounds();
+    if (target.areaPoint) bounds.extend(target.areaPoint);
+    target.fitBounds(bounds, {padding:[35,35],maxZoom:target.areaPoint?13:15,animate:false});
   }
 
   stop(message='現在地の表示と取得を停止しました。') {
@@ -109,6 +128,7 @@ class LocationDisplay {
     this.coordinates.hidden = true;
     this.coordinates.textContent = '';
     this.message.textContent = message;
+    this.syncDetails();
   }
 
   fail(code) {
@@ -120,7 +140,7 @@ class LocationDisplay {
         element?.classList.add('is-stale');
         if (element) element.querySelector('.gps-label').textContent = '前回の位置';
       }
-      return;
+      this.syncDetails();return;
     }
     const messages = {
       1:'位置情報の利用が許可されていません。ブラウザのサイト設定と端末の位置情報設定を確認して、もう一度「現在地を表示」を押してください。',
