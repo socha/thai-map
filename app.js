@@ -155,7 +155,7 @@ function openArea(area,origin='link') {
   const content=$('#detail-content');content.replaceChildren();
   const hero=make('div','detail-hero'),kicker=make('div','detail-kicker');kicker.append(make('span','number',String(area.id).padStart(2,'0')),make('span','badge',area.category));
   const title=make('h2','',area.name);title.id='detail-title';const actions=make('div','detail-actions');
-  actions.append(saveButton(area,true),button('リンクをコピー','',()=>copyAreaLink(area)),link('Google マップで地域を検索 ↗',`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('バンコク '+area.name)}`));
+  actions.append(saveButton(area,true),button('✎ メモ','detail-memo',()=>personalMemo.open()),button('リンクをコピー','',()=>copyAreaLink(area)),link('Google マップで地域を検索 ↗',`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('バンコク '+area.name)}`));
   hero.append(kicker,title,actions);
   const body=make('div','detail-body'),main=make('div','detail-main'),aside=make('aside','detail-aside');
   const guide=AREA_GUIDES[area.id];
@@ -207,7 +207,7 @@ async function copyAreaLink(area) {
   const url=new URL(location.href);url.search='';url.hash=`area-${area.id}`;
   try {await navigator.clipboard.writeText(url.href);notify('地域のリンクをコピーしました');} catch {window.prompt('この地域のURLをコピーしてください',url.href);}
 }
-function updateBodyLock() {document.body.classList.toggle('modal-open',areaDialog.open||sourceDialog.open);}
+function updateBodyLock() {document.body.classList.toggle('modal-open',!!document.querySelector('dialog[open]'));}
 areaDialog.addEventListener('close',()=>{if(detailMap) {detailMap.remove();detailMap=null;}updateBodyLock();if(/^#area-\d+$/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search);});
 $('#close-detail').addEventListener('click',()=>areaDialog.close());$('#close-source').addEventListener('click',()=>sourceDialog.close());sourceDialog.addEventListener('close',updateBodyLock);
 for(const dialog of [areaDialog,sourceDialog]) dialog.addEventListener('click',event=>{const r=dialog.getBoundingClientRect();if(event.target===dialog&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)) dialog.close();});
