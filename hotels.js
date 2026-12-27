@@ -99,7 +99,7 @@ class SavedPlaces {
       });remove.setAttribute('aria-label',place.name+'を保存から削除');
       item.append(show);
       if(list.id==='dialog-saved-hotels') {
-        const go=this.action('地図へ',()=>{this.dialog.close();document.querySelector('#area-dialog').close();document.querySelector('#route-dialog').close();this.focusPlace(place);});
+        const go=this.action('地図へ',()=>{this.dialog.close();document.querySelector('#area-dialog').close();document.querySelector('#route-dialog').close();document.querySelector('#compare-dialog')?.close();this.focusPlace(place);});
         go.setAttribute('aria-label',place.name+'へ移動して拡大');item.append(go);
       }
       const route=this.action(routePlanner?.has(place.id)?'追加済み':'+ ルート',()=>this.addToRoute(place));route.classList.add('route-add-saved');route.disabled=!!routePlanner?.has(place.id);route.setAttribute('aria-label',place.name+'をルートに追加');
