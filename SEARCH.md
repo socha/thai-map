@@ -1,5 +1,11 @@
 # Place search
 
+`place-names.js` expands common Japanese hotel and area names into provider search
+names, including hiragana, half-width kana, spaces and middle dots. Unknown names
+remain in the query. This is an alias dictionary, not a general translation service;
+neither aliases nor search matches guarantee that a branch is the intended hotel.
+The query used is shown before the user selects a live result and confirms its map.
+
 `hotel-search.json` configures the Photon endpoint and the Bangkok-area bounding box.
 Searches are made only on form submission, separated by at least two seconds.
 The last 20 query results are cached in memory for the page session. No GPS coordinates

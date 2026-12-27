@@ -22,7 +22,7 @@ class SavedPlaces {
     document.querySelector('#open-hotels').addEventListener('click',()=>this.open());
     document.querySelector('#close-hotels').addEventListener('click',()=>this.dialog.close());
     document.querySelector('#hotel-form').addEventListener('submit',event=>{event.preventDefault();this.search();});
-    this.input.addEventListener('input',()=>{this.cancelSearch();this.results.replaceChildren();this.select(null);this.message.textContent='検索ボタンを押して候補を探してください。';});
+    this.input.addEventListener('input',()=>{this.cancelSearch();this.results.replaceChildren();this.select(null);document.querySelector('#hotel-search-name').textContent='';this.message.textContent='検索ボタンを押して候補を探してください。';});
     this.saveButton.addEventListener('click',()=>this.saveSelected());
     this.dialog.addEventListener('close',()=>{this.cancelSearch();document.body.classList.toggle('modal-open',!!document.querySelector('dialog[open]'));});
   }
@@ -86,7 +86,9 @@ class SavedPlaces {
     return this.valid(result)?result:null;
   }
   async search() {
-    const query=this.input.value.trim();if(query.length<2){this.message.textContent='ホテル名・施設名を2文字以上入力してください。';return;}
+    const input=this.input.value.trim();if(input.length<2){this.message.textContent='ホテル名・施設名を2文字以上入力してください。';return;}
+    const translated=japanesePlaceQuery(input),query=translated.query;
+    document.querySelector('#hotel-search-name').textContent=translated.changed?`検索名：${query}${translated.untranslated?'（一部は入力した名称のまま検索します）':''}`:'';
     this.cancelSearch();const serial=this.serial;this.select(null);this.results.replaceChildren();
     const key=query.toLocaleLowerCase();
     if(this.cache.has(key)){this.renderResults(this.cache.get(key));return;}

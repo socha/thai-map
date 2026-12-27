@@ -1,0 +1,38 @@
+'use strict';
+
+// Search aliases only: results and coordinates always come from the live provider.
+// Do not replace unknown names or infer a hotel branch from a brand name.
+const JAPANESE_PLACE_NAMES = [
+  ['マンダリンオリエンタル','Mandarin Oriental'],['マンダリン','Mandarin'],
+  ['オークラプレステージ','Okura Prestige'],['オークラ','Okura'],
+  ['グランドニッコー','Grand Nikko'],['ニッコー','Nikko'],['日航','Nikko'],
+  ['JALシティ','JAL City'],['ジャルシティ','JAL City'],
+  ['シャングリラ','Shangri-La'],['ペニンシュラ','Peninsula'],
+  ['ミレニアムヒルトン','Millennium Hilton'],['ダブルツリー','DoubleTree'],['ヒルトン','Hilton'],['コンラッド','Conrad'],['ウォルドーフアストリア','Waldorf Astoria'],
+  ['マリオットマーキス','Marriott Marquis'],['マリオット','Marriott'],['マリオットホテル','Marriott Hotel'],
+  ['コートヤード','Courtyard'],['シェラトン','Sheraton'],['ウェスティン','Westin'],['セントレジス','St Regis'],['リッツカールトン','Ritz Carlton'],['ルメリディアン','Le Meridien'],['ルネッサンス','Renaissance'],['アロフト','Aloft'],['フォーポインツ','Four Points'],
+  ['ハイアットリージェンシー','Hyatt Regency'],['グランドハイアット','Grand Hyatt'],['パークハイアット','Park Hyatt'],['ハイアット','Hyatt'],
+  ['インターコンチネンタル','InterContinental'],['ホリデイイン','Holiday Inn'],['ホリデーイン','Holiday Inn'],['クラウンプラザ','Crowne Plaza'],['キンプトン','Kimpton'],['ホテルインディゴ','Hotel Indigo'],
+  ['ソフィテル','Sofitel'],['ソーフィテル','Sofitel'],['プルマン','Pullman'],['ノボテル','Novotel'],['ノヴォテル','Novotel'],['メルキュール','Mercure'],['イビス','Ibis'],['モーベンピック','Movenpick'],['モーヴェンピック','Movenpick'],
+  ['アナンタラ','Anantara'],['アヴァニ','Avani'],['アバニ','Avani'],['バンヤンツリー','Banyan Tree'],['デュシタニ','Dusit Thani'],['デュシット','Dusit'],['センタラグランド','Centara Grand'],['センタラ','Centara'],['ケンピンスキー','Kempinski'],
+  ['フォーシーズンズ','Four Seasons'],['ローズウッド','Rosewood'],['カペラ','Capella'],['スコータイ','Sukhothai'],['スコタイ','Sukhothai'],['アマンナイラート','Aman Nai Lert'],['チャトリウム','Chatrium'],['ラディソン','Radisson'],['モードサトーン','Mode Sathorn'],
+  ['グランデセンターポイント','Grande Centre Point'],['グランドセンターポイント','Grande Centre Point'],['センターポイント','Centre Point'],['アスコット','Ascott'],['サマセット','Somerset'],['シタディーン','Citadines'],['サリル','Salil'],['ソラリア西鉄','Solaria Nishitetsu'],['西鉄','Nishitetsu'],['相鉄グランドフレッサ','Sotetsu Grand Fresa'],['相鉄','Sotetsu'],['東横イン','Toyoko Inn'],
+  ['バイヨークスカイ','Baiyoke Sky'],['バイヨーク','Baiyoke'],['アンバサダー','Ambassador'],['ナライ','Narai'],['レンブラント','Rembrandt'],['ランドマーク','Landmark'],['アマリ','Amari'],['アドリブ','Ad Lib'],['イースティン','Eastin'],['イーストン','Eastin'],['ジャスミン','Jasmine'],['サマセット','Somerset'],
+  ['バンコク','Bangkok'],['スクンビット','Sukhumvit'],['スクムビット','Sukhumvit'],['シーロム','Silom'],['シロム','Silom'],['サトーン','Sathorn'],['サートーン','Sathorn'],['サイアム','Siam'],['アソーク','Asok'],['アソック','Asok'],['トンロー','Thonglor'],['プロンポン','Phrom Phong'],['エカマイ','Ekkamai'],['ナナ','Nana'],['プルンチット','Ploenchit'],['チットロム','Chit Lom'],['ラチャダムリ','Ratchadamri'],['プラトゥーナム','Pratunam'],['リバーサイド','Riverside'],['スワンナプーム','Suvarnabhumi'],['ドンムアン','Don Mueang'],['カオサン','Khaosan'],['オンヌット','On Nut'],['ラマ9','Rama 9'],['バンナー','Bang Na'],
+  ['アイコンサイアム','ICONSIAM'],['ターミナル21','Terminal 21'],['セントラルワールド','CentralWorld'],['ワットポー','Wat Pho'],['ワットアルン','Wat Arun'],
+  ['ホテル','Hotel'],['リゾート','Resort'],['レジデンス','Residence'],['スイーツ','Suites'],['スイート','Suite'],['ホステル','Hostel'],['ゲストハウス','Guest House'],['タワー','Tower'],['グランド','Grand'],['プレミア','Premier'],['エグゼクティブ','Executive'],['ラグジュアリー','Luxury']
+];
+
+function japanesePlaceQuery(input) {
+  const normalize = value => value.normalize('NFKC').replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));
+  const entries=JAPANESE_PLACE_NAMES.map(([ja,en])=>[normalize(ja),en]).sort((a,b)=>b[0].length-a[0].length);
+  const escape=value=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const pattern=new RegExp(entries.map(([ja])=>Array.from(ja).map(escape).join('[\\s・･]*')).join('|'),'gi');
+  const names=new Map(entries.map(([ja,en])=>[ja.toLowerCase(),en]));
+  let changed=false;
+  const query=normalize(input).replace(pattern,match=>{
+    const value=names.get(match.replace(/[\s・･]/g,'').toLowerCase());
+    if(!value)return match;changed=true;return ' '+value+' ';
+  }).replace(/[・･]/g,' ').replace(/\s+/g,' ').trim().replace(/^ザ (?=[A-Za-z])/,'The ').replace(/ バイ (?=[A-Za-z])/g,' by ');
+  return {query,changed,untranslated:/[ぁ-ゖァ-ヶ一-龯]/.test(query)};
+}
