@@ -34,7 +34,7 @@ class RoutePlanner {
     window.addEventListener('beforeunload',e=>{if(this.dirty){e.preventDefault();e.returnValue='';}});
   }
   el(tag,text='',className='') {const e=document.createElement(tag);e.textContent=text;if(className)e.className=className;return e;}
-  button(text,action,className='') {const b=this.el('button',text,className);b.type='button';b.addEventListener('click',action);return b;}
+  button(text,action,className='') {const b=this.el('button',text,className);b.type='button';b.addEventListener('click',action);UI.decorate(b,text);return b;}
   bind(id,action) {document.getElementById(id).addEventListener('click',action);}
   cookie() {return document.cookie.split(';').map(s=>s.trim()).find(s=>s.startsWith(this.cookieName+'='))?.slice(this.cookieName.length+1)||'';}
   validStop(s) {return Array.isArray(s)&&s.length===4&&typeof s[0]==='string'&&/^[NWR]\d+$/.test(s[0])&&typeof s[1]==='string'&&s[1].trim().length>0&&s[1].length<=200&&Number.isFinite(s[2])&&Math.abs(s[2])<=90&&Number.isFinite(s[3])&&Math.abs(s[3])<=180;}

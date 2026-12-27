@@ -30,7 +30,7 @@ class SavedPlaces {
     this.dialog.addEventListener('close',()=>{this.cancelSearch();document.body.classList.toggle('modal-open',!!document.querySelector('dialog[open]'));});
   }
   el(tag,text='',className='') {const node=document.createElement(tag);node.textContent=text;if(className)node.className=className;return node;}
-  action(text,fn) {const b=this.el('button',text);b.type='button';b.addEventListener('click',fn);return b;}
+  action(text,fn) {const b=this.el('button',text);b.type='button';b.addEventListener('click',fn);UI.decorate(b,text);return b;}
   valid(p) {return p&&typeof p.id==='string'&&/^[NWR]\d+$/.test(p.id)&&typeof p.name==='string'&&p.name.length>0&&p.name.length<=200&&typeof p.address==='string'&&p.address.length<=360&&typeof p.kind==='string'&&p.kind.length<=40&&Number.isFinite(p.lat)&&Math.abs(p.lat)<=90&&Number.isFinite(p.lng)&&Math.abs(p.lng)<=180;}
   cookie() {return document.cookie.split(';').map(s=>s.trim()).find(s=>s.startsWith(this.cookieName+'='))?.slice(this.cookieName.length+1)||'';}
   persist(next) {
@@ -81,7 +81,7 @@ class SavedPlaces {
     select.hidden=this.saved.length<2;
     const single=this.el('span',this.saved[0].name,'saved-place-single');single.hidden=this.saved.length!==1;
     const focus=this.action(this.saved.length>1?'選んだ場所を拡大':'この場所を拡大',()=>{const place=this.saved.find(p=>p.id===select.value);if(place)this.focusPlace(place,target);});
-    focus.className='focus-saved-place';host.append(label,select,single,focus);
+    focus.classList.add('focus-saved-place');host.append(label,select,single,focus);
   }
   renderSaved() {
     for(const target of this.focusControls.keys())this.renderFocus(target);
@@ -102,7 +102,7 @@ class SavedPlaces {
         const go=this.action('地図へ',()=>{this.dialog.close();document.querySelector('#area-dialog').close();document.querySelector('#route-dialog').close();this.focusPlace(place);});
         go.setAttribute('aria-label',place.name+'へ移動して拡大');item.append(go);
       }
-      const route=this.action(routePlanner?.has(place.id)?'追加済み':'+ ルート',()=>this.addToRoute(place));route.className='route-add-saved';route.disabled=!!routePlanner?.has(place.id);route.setAttribute('aria-label',place.name+'をルートに追加');
+      const route=this.action(routePlanner?.has(place.id)?'追加済み':'+ ルート',()=>this.addToRoute(place));route.classList.add('route-add-saved');route.disabled=!!routePlanner?.has(place.id);route.setAttribute('aria-label',place.name+'をルートに追加');
       item.append(route,remove);list.append(item);
     }
     }
@@ -152,6 +152,7 @@ class SavedPlaces {
     }
   }
   renderResults(places) {
+    document.querySelector('.dialog-saved-places').open=false;
     this.message.textContent=places.length?`${places.length}件の候補があります。名称と住所を確認し、候補を選んでください。`:'候補が見つかりませんでした。ホテルの英語名、支店名、住所などで検索してください。';
     this.results.replaceChildren();
     for(const place of places) {
@@ -163,14 +164,17 @@ class SavedPlaces {
   select(place) {
     this.selected=place;if(this.previewMarker){this.previewMarker.remove();this.previewMarker=null;}
     document.querySelector('#hotel-selection').hidden=!place;this.saveButton.disabled=!place;
+    if(!place)UI.set(this.saveButton,'pin','候補を選んでから保存','保存');
+    document.querySelector('#hotel-preview').hidden=!place;
     this.syncRouteButton();
     for(const b of this.results.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.placeId===place?.id));
     if(!place)return;
     document.querySelector('#hotel-selected-name').textContent=place.name;
     document.querySelector('#hotel-selected-address').textContent=place.address;
     document.querySelector('#hotel-selected-coordinates').textContent=`緯度 ${place.lat.toFixed(6)} / 経度 ${place.lng.toFixed(6)}`;
-    this.previewMarker=this.marker(place,this.preview);this.preview.setView([place.lat,place.lng],16,{animate:false});
+    this.preview.invalidateSize();this.previewMarker=this.marker(place,this.preview);this.preview.setView([place.lat,place.lng],16,{animate:false});
     const existing=this.saved.some(p=>p.id===place.id);this.saveButton.textContent=existing?'保存済み':'この場所を保存';this.saveButton.disabled=existing;
+    UI.set(this.saveButton,'pin',existing?'この場所は保存済み':'この場所を保存',existing?'保存済み':'保存');
     document.querySelector('#hotel-selection').scrollIntoView({block:'nearest',behavior:'smooth'});
   }
   saveSelected() {
@@ -186,6 +190,8 @@ class SavedPlaces {
   syncRouteButton() {
     const added=!!routePlanner?.has(this.selected?.id),b=document.querySelector('#hotel-route-add');
     b.disabled=!this.selected||added;b.textContent=added?'✓ ルートに追加済み':'＋ ルートに追加';
+    if(!this.selected)UI.set(this.saveButton,'pin','候補を選んでから保存','保存');
+    UI.set(b,'route',added?'ルートに追加済み':'ルートに追加',added?'追加済み':'ルートへ');
     document.querySelector('#hotel-route-view').hidden=!routePlanner?.state.s.length;
   }
   addToRoute(place) {

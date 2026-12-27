@@ -29,7 +29,7 @@ function make(tag,className='',value='') {
   return el;
 }
 function button(label,className,action) {
-  const el=make('button',className,label);el.type='button';el.addEventListener('click',action);return el;
+  const el=make('button',className,label);el.type='button';el.addEventListener('click',action);UI.decorate(el,label);return el;
 }
 function link(label,href,className='') {
   const el=make('a',className,label);el.href=href;el.target='_blank';el.rel='noopener noreferrer';return el;
@@ -70,6 +70,7 @@ function updateSaveButton(el) {
   el.setAttribute('aria-pressed',String(active));
   el.textContent=el.classList.contains('detail-save')?(active?'★ 保存済み':'☆ この地域を保存'):(active?'★':'☆');
   el.setAttribute('aria-label',`${area?.name || ''}を${active?'保存から外す':'保存する'}`);
+  UI.set(el,'star',el.getAttribute('aria-label'));
 }
 function toggleSaved(id) {
   if(saved.has(id)) saved.delete(id);else saved.add(id);
@@ -142,6 +143,7 @@ function initMap() {
   $('#nav-places').disabled=false;
   routePlanner=new RoutePlanner(map,tileLayer);$('#nav-route').disabled=false;
   savedPlaces.renderSaved();savedPlaces.syncRouteButton();
+  $('#explore-place-search').disabled=false;$('#explore-place-search').addEventListener('click',()=>routePlanner.findPlace($('#search').value.trim()));
   for(const a of areas) {
     const marker=L.marker([a.lat,a.lng],{icon:icon(a),title:`${a.name}の詳細を開く`,alt:`${a.name}の詳細を開く`,keyboard:true,riseOnHover:true});
     marker.on('click',()=>openArea(a,'map'));marker.on('add',()=>marker.getElement()?.setAttribute('aria-label',`${a.name}の詳細を開く`));markers.set(a.id,marker);
@@ -153,7 +155,7 @@ function initMap() {
   locationDisplay.start();
 }
 function detailSection(title,text,className='') {
-  const section=make('section');section.append(make('h3','',title));const p=make('p',className);p.append(linkedText(text));section.append(p);return section;
+  const section=make('details','detail-fold'),summary=make('summary');summary.append(make('h3','',title));section.append(summary);const p=make('p',className);p.append(linkedText(text));section.append(p);return section;
 }
 function openArea(area,origin='link') {
   if(!area) return;
@@ -168,20 +170,31 @@ function openArea(area,origin='link') {
   if(routePlanner)actions.append(button('ルートを編集','detail-route',()=>routePlanner.open()));
   const body=make('div','detail-body'),main=make('div','detail-main'),aside=make('aside','detail-aside');
   const guide=AREA_GUIDES[area.id];
+  const quick=make('p','detail-quick',guide.overview.split('。')[0]+'。');hero.insertBefore(quick,actions);
   const highlights=make('section','detail-highlights');highlights.append(make('h3','','見どころと楽しみ方'));
+  const facilitySearch=make('input');facilitySearch.type='search';facilitySearch.className='facility-filter';facilitySearch.placeholder='この地域の施設を絞り込む';facilitySearch.setAttribute('aria-label',area.name+'の施設・見どころを絞り込む');highlights.append(facilitySearch);
+  const facilityEmpty=make('p','facility-empty','一致する施設がありません。検索語を変えてください。');facilityEmpty.hidden=true;
   for(const [name,description] of guide.highlights) {
-    const item=make('div','detail-highlight'),heading=make('h4'),paragraph=make('p');
-    heading.append(linkedText(name));paragraph.append(linkedText(description));item.append(heading,paragraph);
+    const card=make('article','facility-card');card.dataset.search=normalize(name+' '+description);
+    const item=make('details','detail-highlight'),heading=make('h4','',name),summary=make('summary'),paragraph=make('div','facility-description');
+    const teaser=make('span','facility-teaser',description.split('。')[0]+'。');summary.append(heading,teaser);
+    const sentences=description.match(/[^。]+。?/g)||[description];
+    for(const sentence of sentences){const line=make('p');line.append(linkedText(sentence));paragraph.append(line);}
+    item.append(summary,paragraph);card.append(item);
     if(routePlanner) {
-      const choices=[...new Set([...heading.querySelectorAll('.place-link')].map(a=>a.textContent))];if(!choices.length)choices.push(name);
+      termPattern.lastIndex=0;const choices=[...new Set([...name.matchAll(termPattern)].map(m=>m[0]))];if(!choices.length)choices.push(name);
       const tools=make('div','highlight-route-tools'),select=make('select');select.setAttribute('aria-label',name+'からルートに追加する施設');
       for(const choice of choices){const option=make('option','',choice);option.value=choice;select.append(option);}
       if(choices.length>1)tools.append(select);
-      const add=button('＋ 位置を確認してルートへ','',()=>routePlanner.findPlace(select.value));tools.append(add);item.append(tools);
+      const add=button('＋ 位置を確認してルートへ','',()=>routePlanner.findPlace(select.value));UI.set(add,'route','施設の位置を確認してルートに追加','ルートへ');tools.append(add);item.append(tools);
+      const quickAdd=button('','facility-quick-add',()=>{if(choices.length===1)routePlanner.findPlace(choices[0]);else{item.open=true;select.focus({preventScroll:true});tools.scrollIntoView({block:'nearest',behavior:'smooth'});}});UI.set(quickAdd,'plus',name+'をルートに追加');card.append(quickAdd);
+      const maps=link('地図で見る',`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name+' Bangkok')}`,'facility-map-link');UI.set(maps,'map',name+'をGoogleマップで確認','地図');tools.append(maps);
     }
-    highlights.append(item);
+    highlights.append(card);
   }
-  main.append(detailSection('この街について',guide.overview),highlights,detailSection('街歩きの組み立て方',guide.walk),detailSection('訪ねるときのヒント',VISIT_TIPS[area.id-1]),detailSection('ほかにも立ち寄りたい場所',area.guide,'detail-original'));
+  highlights.append(facilityEmpty);
+  facilitySearch.addEventListener('input',()=>{const words=normalize(facilitySearch.value.trim()).split(/\s+/).filter(Boolean);let count=0;for(const card of highlights.querySelectorAll('.facility-card')){card.hidden=!words.every(w=>card.dataset.search.includes(w));if(!card.hidden)count++;}facilityEmpty.hidden=count>0;});
+  main.append(highlights,detailSection('この街について',guide.overview),detailSection('街歩きの組み立て方',guide.walk),detailSection('訪ねるときのヒント',VISIT_TIPS[area.id-1]),detailSection('ほかにも立ち寄りたい場所',area.guide,'detail-original'));
   const transport=area.summary.split('。').filter(s=>/BTS|MRT|ARL|空港|駅|バス|鉄道/.test(s));
   main.append(detailSection('移動の手がかり',transport.length?transport.join('。')+'。訪問する施設の名称で、駅からの経路を確認してください。':'訪問したい施設を先に決め、施設名で経路を確認すると移動を組み立てやすくなります。'));
   if(origin==='list') {
@@ -194,20 +207,20 @@ function openArea(area,origin='link') {
     section.append(controls,locationMessage,error,make('p','','ピンは地域の代表地点です。施設の入口を示すものではありません。'));aside.append(section);
   }
   const nearby=[...areas].filter(a=>a.id!==area.id).sort((a,b)=>distance(area,a)-distance(area,b)).slice(0,3);
-  const related=make('section');related.append(make('h3','','近くの地域も見てみる'),make('p','','代表座標が近い地域です。移動時間や経路順を示すものではありません。'));
+  const related=make('details','aside-fold'),relatedSummary=make('summary','', '近くの地域');related.append(relatedSummary,make('p','','代表座標が近い地域です。移動時間や経路順を示すものではありません。'));
   for(const next of nearby) related.append(button(`${String(next.id).padStart(2,'0')}  ${next.name}  ↗`,'nearby-button',()=>openArea(next,'link')));
   aside.append(related);
   if(guide.sources?.length) {
-    const sources=make('section');sources.append(make('h3','','施設・街の案内'));
+    const sources=make('details','aside-fold');sources.append(make('summary','','施設・街の案内'));
     for(const [label,url] of guide.sources) sources.append(link(label+' ↗',url));
     aside.append(sources);
   }
   const contents=make('nav','detail-contents');contents.setAttribute('aria-label','説明の見出しへ移動');
-  const destinations=[['街の紹介',main.children[0]],['見どころ',highlights],['歩き方',main.children[2]]];
+  const destinations=[['見どころ',highlights],['街の紹介',main.children[1]],['歩き方',main.children[2]]];
   if(origin==='list')destinations.push(['地図',aside.querySelector('.detail-map-section')]);
   for(const [label,target] of destinations) {
     target.tabIndex=-1;
-    contents.append(button(label,'',()=>{target.focus({preventScroll:true});areaDialog.scrollTo({top:target.getBoundingClientRect().top-areaDialog.getBoundingClientRect().top+areaDialog.scrollTop-80,behavior:'smooth'});}));
+    contents.append(button(label,'',()=>{if(target.tagName==='DETAILS')target.open=true;target.focus({preventScroll:true});areaDialog.scrollTo({top:target.getBoundingClientRect().top-areaDialog.getBoundingClientRect().top+areaDialog.scrollTop-80,behavior:'smooth'});}));
   }
   body.append(main,aside);content.append(hero,contents,body);
   document.body.classList.add('modal-open');if(!areaDialog.open) areaDialog.showModal();areaDialog.scrollTop=0;$('#close-detail').focus({preventScroll:true});

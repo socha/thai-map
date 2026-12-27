@@ -27,6 +27,8 @@ class LocationDisplay {
   }
 
   syncDetails() {
+    const fold=document.querySelector('#gps-fold');
+    if(fold){fold.querySelector('summary').textContent=this.position&&!this.stale?'現在地を表示中':this.active&&!this.position?'現在地を取得中…':'現在地の状態';if(this.stale||(!this.active&&!this.status.hidden))fold.open=true;}
     const button = document.querySelector('#detail-locate');
     const message = document.querySelector('#detail-location-message');
     const busy=this.active&&!this.position;
