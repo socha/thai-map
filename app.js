@@ -1,82 +1,239 @@
-const cards = document.querySelector('#cards');
-const filters = document.querySelector('#filters');
-const count = document.querySelector('#count');
-const empty = document.querySelector('#empty');
-const search = document.querySelector('#search');
-let areas = [];
-let category = 'すべて';
-let termPattern;
+'use strict';
+const $ = selector => document.querySelector(selector);
+const areaDialog = $('#area-dialog'), sourceDialog = $('#source-dialog');
+const params = new URLSearchParams(location.search);
+const THEMES = [
+  ['all','すべて',null], ['history','寺院・歴史',/寺院|寺|歴史|宮殿|王宮/],
+  ['food','食・市場',/料理|飲食|食堂|市場|屋台|海鮮/], ['shopping','買い物',/モール|買い物|百貨店|雑貨|卸売/],
+  ['cafe','カフェ',/カフェ|ベーカリー/], ['nature','緑・水辺',/公園|緑地|運河|河畔|自然|田園|マングローブ/],
+  ['transport','交通',/BTS|MRT|鉄道|空港|駅|バス/]
+];
+const COLORS = {歴史:'#946044',観光:'#a64d7d',商業:'#a46712',業務:'#3f65a1',住宅:'#397859',交通:'#087d85',産業:'#776583',郊外:'#758734'};
+const SOURCES = {city:['52地域の全体図',2],center:['中心市街地の拡大図',3],administrative:['都の外形と主要行政区',1],rail:['鉄道接続・検証資料',8]};
+let areas=[], shown=[], termPattern, map, detailMap, markerLayer;
+let category=params.get('category') || 'all';
+let theme=THEMES.some(t=>t[0]===params.get('theme')) ? params.get('theme') : 'all';
+let savedOnly=params.get('saved')==='1', listOnly=params.get('view')==='list';
+let selectedId=null, sourceZoom=100, toastTimer;
+const markers=new Map();
+let saved=new Set();
+try {
+  const data=JSON.parse(localStorage.getItem('bangkok-saved-areas') || '[]');
+  if(Array.isArray(data)) saved=new Set(data.filter(n=>Number.isInteger(n) && n>=1 && n<=52));
+} catch { /* Saving remains available for this visit if storage is disabled. */ }
 
-function searchLink(label) {
-  const link = make('a', 'place-link', label);
-  link.href = `https://www.google.com/search?q=${encodeURIComponent(`バンコク ${label}`)}`;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  link.setAttribute('aria-label', `${label}をGoogleで検索`);
-  return link;
-}
-
-function linkedText(value) {
-  const fragment = document.createDocumentFragment();
-  let position = 0;
-  termPattern.lastIndex = 0;
-  for (const match of value.matchAll(termPattern)) {
-    fragment.append(document.createTextNode(value.slice(position, match.index)), searchLink(match[0]));
-    position = match.index + match[0].length;
-  }
-  fragment.append(document.createTextNode(value.slice(position)));
-  return fragment;
-}
-
-function make(tag, className, value) {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  if (value) el.textContent = value;
+function make(tag,className='',value='') {
+  const el=document.createElement(tag);
+  if(className) el.className=className;
+  if(value) el.textContent=value;
   return el;
 }
-
-function render() {
-  const query = search.value.trim().toLocaleLowerCase('ja');
-  const shown = areas.filter(area => (category === 'すべて' || area.category === category) &&
-    [area.name, area.category, area.summary, area.guide, AREA_DETAILS[area.id - 1]].some(text => text.toLocaleLowerCase('ja').includes(query)));
-  const fragment = document.createDocumentFragment();
-  for (const area of shown) {
-    const card = make('article', 'card');
-    const head = make('div', 'card-head');
-    head.append(make('span', 'number', String(area.id).padStart(2, '0')), make('span', 'badge', area.category));
-    const title = make('h3');
-    title.append(searchLink(area.name));
-    const summary = make('p');
-    summary.append(linkedText(area.summary));
-    card.append(head, title, summary);
-    const guide = make('p', 'guide');
-    guide.append(make('strong', '', '観光案内　'), linkedText(AREA_DETAILS[area.id - 1]));
-    card.append(guide);
-    fragment.append(card);
-  }
-  cards.replaceChildren(fragment);
-  count.textContent = `${shown.length} 地域を表示`;
-  empty.hidden = shown.length !== 0;
+function button(label,className,action) {
+  const el=make('button',className,label);el.type='button';el.addEventListener('click',action);return el;
 }
-
-fetch('areas.json').then(response => {
-  if (!response.ok) throw new Error('地域データを読み込めません');
-  return response.json();
-}).then(data => {
-  areas = data;
-  const linkTerms = [...new Set([...PLACE_TERMS, ...areas.map(area => area.name)])].sort((a, b) => b.length - a.length);
-  termPattern = new RegExp(linkTerms.map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
-  for (const item of ['すべて', ...new Set(areas.map(area => area.category))]) {
-    const button = make('button', '', item);
-    button.type = 'button';
-    button.setAttribute('aria-pressed', item === category);
-    button.addEventListener('click', () => {
-      category = item;
-      filters.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === button));
-      render();
-    });
-    filters.append(button);
+function link(label,href,className='') {
+  const el=make('a',className,label);el.href=href;el.target='_blank';el.rel='noopener noreferrer';return el;
+}
+function linkedText(value) {
+  const fragment=document.createDocumentFragment();
+  if(!termPattern) return document.createTextNode(value);
+  let position=0;termPattern.lastIndex=0;
+  for(const match of value.matchAll(termPattern)) {
+    const place=link(match[0],`https://www.google.com/search?q=${encodeURIComponent('バンコク '+match[0])}`,'place-link');
+    place.setAttribute('aria-label',`${match[0]}をGoogleで検索（新しいタブ）`);
+    fragment.append(document.createTextNode(value.slice(position,match.index)),place);
+    position=match.index+match[0].length;
   }
-  render();
-}).catch(() => { count.textContent = '地域データを読み込めませんでした。'; });
-search.addEventListener('input', render);
+  fragment.append(document.createTextNode(value.slice(position)));return fragment;
+}
+function notify(message) {
+  clearTimeout(toastTimer);$('#toast').textContent=message;$('#toast').hidden=false;
+  toastTimer=setTimeout(()=>{$('#toast').hidden=true;},3500);
+}
+function normalize(text) {
+  return text.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+}
+function searchable(a) {return `${a.name} ${a.category} ${a.summary} ${a.guide} ${AREA_DETAILS[a.id-1]} ${VISIT_TIPS[a.id-1]}`;}
+function syncURL() {
+  const url=new URL(location.href);
+  for(const [key,value] of Object.entries({q:$('#search').value.trim(),category:category==='all'?'':category,theme:theme==='all'?'':theme,saved:savedOnly?'1':'',view:listOnly?'list':''})) {
+    if(value) url.searchParams.set(key,value);else url.searchParams.delete(key);
+  }
+  history.replaceState(null,'',url);
+}
+function saveButton(area,detailed=false) {
+  const el=button('',detailed?'detail-save':'save-button',()=>toggleSaved(area.id));
+  el.dataset.save=area.id;updateSaveButton(el);return el;
+}
+function updateSaveButton(el) {
+  const id=Number(el.dataset.save),active=saved.has(id),area=areas.find(a=>a.id===id);
+  el.setAttribute('aria-pressed',String(active));
+  el.textContent=el.classList.contains('detail-save')?(active?'★ 保存済み':'☆ この地域を保存'):(active?'★':'☆');
+  el.setAttribute('aria-label',`${area?.name || ''}を${active?'保存から外す':'保存する'}`);
+}
+function toggleSaved(id) {
+  if(saved.has(id)) saved.delete(id);else saved.add(id);
+  let persistent=true;
+  try {localStorage.setItem('bangkok-saved-areas',JSON.stringify([...saved]));} catch {persistent=false;}
+  document.querySelectorAll('[data-save]').forEach(updateSaveButton);$('#saved-count').textContent=saved.size;
+  if(savedOnly) render();
+  notify(!persistent?'この訪問中のみ保存します（ブラウザの保存領域を利用できません）':saved.has(id)?'気になる地域に保存しました':'保存から外しました');
+}
+function render() {
+  const words=normalize($('#search').value.trim()).split(/\s+/).filter(Boolean),pattern=THEMES.find(t=>t[0]===theme)[2];
+  shown=areas.filter(a=>(category==='all'||a.category===category)&&(!savedOnly||saved.has(a.id))&&(!pattern||pattern.test(searchable(a)))&&words.every(w=>/^\d{1,2}$/.test(w)?a.id===Number(w):normalize(searchable(a)).includes(w)));
+  const fragment=document.createDocumentFragment();
+  for(const area of shown) {
+    const card=make('article','card');card.dataset.area=area.id;
+    const open=button('','card-open',()=>openArea(area,'list'));
+    open.setAttribute('aria-label',`${String(area.id).padStart(2,'0')} ${area.name}の詳細を開く`);
+    const heading=make('span','card-heading');heading.append(make('span','number',String(area.id).padStart(2,'0')),make('span','badge',area.category));
+    const action=make('span','card-action','詳しく読む');action.append(make('span','','↗'));
+    open.append(heading,make('span','card-title',area.name),make('span','card-summary',area.summary),make('span','card-guide',AREA_DETAILS[area.id-1]),action);
+    card.append(open,saveButton(area));fragment.append(card);
+  }
+  $('#cards').replaceChildren(fragment);
+  $('#count').replaceChildren(make('strong','',String(shown.length)),document.createTextNode(' / 52 地域'));
+  $('#empty').hidden=shown.length!==0;
+  $('#empty-message').textContent=savedOnly&&saved.size===0?'カードの☆を押して、気になる地域を保存してください。':'検索語や条件を変えてみてください。';
+  $('#clear-search').hidden=!$('#search').value;$('#saved-only').setAttribute('aria-pressed',String(savedOnly));$('#saved-count').textContent=saved.size;$('#category').value=category;
+  document.querySelectorAll('[data-theme]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.theme===theme)));
+  if(markerLayer) {markerLayer.clearLayers();shown.forEach(a=>markerLayer.addLayer(markers.get(a.id)));requestAnimationFrame(layoutMapLabels);}
+  syncURL();
+}
+function icon(area,selected=false) {
+  const shell=make('div'),dot=make('span','pin-dot');dot.style.setProperty('--pin-color',COLORS[area.category]);
+  dot.append(make('span','',String(area.id).padStart(2,'0')));shell.append(dot,make('span','pin-label',area.name));
+  return L.divIcon({className:'area-pin'+(selected?' is-selected':''),html:shell.innerHTML,iconSize:[28,28],iconAnchor:[14,14]});
+}
+function tileLayer(target,onError) {
+  const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'});
+  tiles.on('tileerror',onError);tiles.addTo(target);return tiles;
+}
+function allBounds() {return L.latLngBounds(areas.map(a=>[a.lat,a.lng]));}
+function fitResults() {if(map&&shown.length) map.fitBounds(shown.map(a=>[a.lat,a.lng]),{padding:[45,45],maxZoom:14});}
+function layoutMapLabels() {
+  if(!map||listOnly) return;
+  $('#map').classList.toggle('overview-map',map.getZoom()<12);
+  const size=map.getSize(),occupied=[],priority=[1,8,16,22,38,41,49,34,35,29];
+  const ordered=[...shown].sort((a,b)=>{
+    const rank=x=>x.id===selectedId?-100:priority.includes(x.id)?priority.indexOf(x.id):100+x.id;
+    return rank(a)-rank(b);
+  });
+  for(const a of ordered) {
+    const label=markers.get(a.id)?.getElement()?.querySelector('.pin-label');if(!label) continue;
+    label.style.display='';const p=map.latLngToContainerPoint([a.lat,a.lng]);
+    const r={x:p.x+15,y:p.y-12,w:label.offsetWidth+9,h:label.offsetHeight+7};
+    const outside=r.x<0||r.y<0||r.x+r.w>size.x||r.y+r.h>size.y;
+    const overlap=occupied.some(o=>r.x<o.x+o.w&&r.x+r.w>o.x&&r.y<o.y+o.h&&r.y+r.h>o.y);
+    if(outside||overlap) {label.style.display='none';markers.get(a.id).setZIndexOffset(0);}
+    else {occupied.push(r);markers.get(a.id).setZIndexOffset(2000-occupied.length);}
+  }
+}
+function initMap() {
+  if(!window.L) {$('#map-error').hidden=false;$('#map').addEventListener('click',()=>openSource('city'));document.querySelectorAll('.map-presets button').forEach(b=>b.disabled=true);return;}
+  $('#map').replaceChildren();map=L.map('map',{scrollWheelZoom:false,zoomControl:false});
+  L.control.zoom({position:'bottomright',zoomInTitle:'地図を拡大',zoomOutTitle:'地図を縮小'}).addTo(map);
+  tileLayer(map,()=>{$('#map-error').hidden=false;});markerLayer=L.layerGroup().addTo(map);
+  for(const a of areas) {
+    const marker=L.marker([a.lat,a.lng],{icon:icon(a),title:`${a.name}の詳細を開く`,alt:`${a.name}の詳細を開く`,keyboard:true,riseOnHover:true});
+    marker.on('click',()=>openArea(a,'map'));marker.on('add',()=>marker.getElement()?.setAttribute('aria-label',`${a.name}の詳細を開く`));markers.set(a.id,marker);
+  }
+  map.on('zoomend moveend resize',layoutMapLabels);map.setView([13.752,100.548],12);
+  $('#map-all').addEventListener('click',()=>map.fitBounds(allBounds(),{padding:[35,35]}));
+  $('#map-center').addEventListener('click',()=>map.setView([13.752,100.548],13));$('#map-results').addEventListener('click',fitResults);
+  new ResizeObserver(()=>{map.invalidateSize();layoutMapLabels();}).observe($('#map'));
+}
+function detailSection(title,text,className='') {
+  const section=make('section');section.append(make('h3','',title));const p=make('p',className);p.append(linkedText(text));section.append(p);return section;
+}
+function openArea(area,origin='link') {
+  if(!area) return;
+  selectedId=area.id;if(detailMap) {detailMap.remove();detailMap=null;}
+  const content=$('#detail-content');content.replaceChildren();
+  const hero=make('div','detail-hero'),kicker=make('div','detail-kicker');kicker.append(make('span','number',String(area.id).padStart(2,'0')),make('span','badge',area.category));
+  const title=make('h2','',area.name);title.id='detail-title';const actions=make('div','detail-actions');
+  actions.append(saveButton(area,true),button('リンクをコピー','',()=>copyAreaLink(area)),link('Google マップで地域を検索 ↗',`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('バンコク '+area.name)}`));
+  hero.append(kicker,title,actions);
+  const body=make('div','detail-body'),main=make('div','detail-main'),aside=make('aside','detail-aside');
+  main.append(detailSection('この街について',area.summary),detailSection('街歩きの楽しみ方',AREA_DETAILS[area.id-1]),detailSection('訪ねるときのヒント',VISIT_TIPS[area.id-1]),detailSection('見どころ・立ち寄り先',area.guide,'detail-original'));
+  const transport=area.summary.split('。').filter(s=>/BTS|MRT|ARL|空港|駅|バス|鉄道/.test(s));
+  main.append(detailSection('移動の手がかり',transport.length?transport.join('。')+'。訪問する施設の名称で、駅からの経路を確認してください。':'元資料には、この地域の詳しい駅・バス停情報はありません。訪問したい施設を先に決め、施設名で経路を確認すると移動を組み立てやすくなります。'));
+  if(origin==='list') {
+    const section=make('section','detail-map-section');section.append(make('h3','','バンコクの中の位置'));
+    const host=make('div');host.id='detail-map';host.setAttribute('aria-label',`${area.name}の位置を示すバンコク地図`);section.append(host);
+    const controls=make('div','detail-map-actions');controls.append(button('バンコク全体','',()=>detailMap?.fitBounds(allBounds(),{padding:[20,20]})),button('この地域を拡大','',()=>detailMap?.setView([area.lat,area.lng],14)));
+    const error=make('p','detail-map-error','背景地図を読み込めません。地域検索リンクや元PDFの地図をご利用ください。');error.id='detail-map-error';error.hidden=true;
+    section.append(controls,error,make('p','','ピンは地域の代表地点です。施設の入口を示すものではありません。'));aside.append(section);
+  }
+  const reference=make('section');reference.append(make('h3','','元資料で確認'),make('p','coordinates',`${area.lat.toFixed(3)}° N / ${area.lng.toFixed(3)}° E`),make('p','','PDFに記載された概算の代表座標です。'),link(`地域別解説 · PDF ${area.sourcePage}ページ ↗`,`bangkok_tourism.pdf#page=${area.sourcePage}`),link(`見どころ · PDF ${area.guidePage}ページ ↗`,`bangkok_tourism.pdf#page=${area.guidePage}`));aside.append(reference);
+  const nearby=[...areas].filter(a=>a.id!==area.id).sort((a,b)=>distance(area,a)-distance(area,b)).slice(0,3);
+  const related=make('section');related.append(make('h3','','近くの地域も見てみる'),make('p','','代表座標が近い地域です。移動時間や経路順を示すものではありません。'));
+  for(const next of nearby) related.append(button(`${String(next.id).padStart(2,'0')}  ${next.name}  ↗`,'nearby-button',()=>openArea(next,'link')));
+  aside.append(related);body.append(main,aside);content.append(hero,body);
+  document.body.classList.add('modal-open');if(!areaDialog.open) areaDialog.showModal();areaDialog.scrollTop=0;$('#close-detail').focus({preventScroll:true});
+  history.replaceState(null,'',location.pathname+location.search+`#area-${area.id}`);
+  for(const [id,marker] of markers) marker.getElement()?.classList.toggle('is-selected',id===area.id);
+  layoutMapLabels();if(origin==='list') requestAnimationFrame(()=>initDetailMap(area));
+}
+function distance(a,b) {return (a.lat-b.lat)**2+((a.lng-b.lng)*Math.cos(a.lat*Math.PI/180))**2;}
+function initDetailMap(area) {
+  const host=$('#detail-map');if(!host||!areaDialog.open) return;
+  if(!window.L) {host.append(make('p','notice','地図を読み込めません。地域検索リンクをご利用ください。'));return;}
+  detailMap=L.map(host,{scrollWheelZoom:false,zoomControl:false});L.control.zoom({position:'bottomright',zoomInTitle:'地図を拡大',zoomOutTitle:'地図を縮小'}).addTo(detailMap);
+  tileLayer(detailMap,()=>{const error=$('#detail-map-error');if(error) error.hidden=false;});
+  detailMap.fitBounds(allBounds(),{padding:[20,20]});L.marker([area.lat,area.lng],{icon:icon(area,true),title:area.name,alt:area.name}).addTo(detailMap);detailMap.invalidateSize();
+}
+async function copyAreaLink(area) {
+  const url=new URL(location.href);url.search='';url.hash=`area-${area.id}`;
+  try {await navigator.clipboard.writeText(url.href);notify('地域のリンクをコピーしました');} catch {window.prompt('この地域のURLをコピーしてください',url.href);}
+}
+function updateBodyLock() {document.body.classList.toggle('modal-open',areaDialog.open||sourceDialog.open);}
+areaDialog.addEventListener('close',()=>{if(detailMap) {detailMap.remove();detailMap=null;}updateBodyLock();if(/^#area-\d+$/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search);});
+$('#close-detail').addEventListener('click',()=>areaDialog.close());$('#close-source').addEventListener('click',()=>sourceDialog.close());sourceDialog.addEventListener('close',updateBodyLock);
+for(const dialog of [areaDialog,sourceDialog]) dialog.addEventListener('click',event=>{const r=dialog.getBoundingClientRect();if(event.target===dialog&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)) dialog.close();});
+function openSource(key) {
+  const [title,page]=SOURCES[key];$('#source-title').textContent=title;$('#source-image').src=`assets/${key}.webp`;$('#source-image').alt=title;$('#source-pdf-link').href=`bangkok_tourism.pdf#page=${page}`;
+  sourceZoom=100;applySourceZoom();sourceDialog.showModal();document.body.classList.add('modal-open');$('.source-canvas').scrollTo(0,0);
+}
+function applySourceZoom() {
+  $('#source-image').style.width=`${sourceZoom}%`;$('#source-zoom-level').textContent=`${sourceZoom}%`;$('#source-zoom-out').disabled=sourceZoom<=100;$('#source-zoom-in').disabled=sourceZoom>=400;
+}
+document.querySelectorAll('[data-source]').forEach(el=>el.addEventListener('click',()=>openSource(el.dataset.source)));
+$('#source-zoom-in').addEventListener('click',()=>{sourceZoom=Math.min(400,sourceZoom+50);applySourceZoom();});
+$('#source-zoom-out').addEventListener('click',()=>{sourceZoom=Math.max(100,sourceZoom-50);applySourceZoom();});
+$('#source-fit').addEventListener('click',()=>{sourceZoom=100;applySourceZoom();$('.source-canvas').scrollTo(0,0);});
+function setViewMode(isList) {
+  listOnly=isList;$('#explorer').classList.toggle('list-only',isList);$('#view-map').setAttribute('aria-pressed',String(!isList));$('#view-list').setAttribute('aria-pressed',String(isList));
+  if(map&&!isList) requestAnimationFrame(()=>{map.invalidateSize();layoutMapLabels();});syncURL();
+}
+$('#view-map').addEventListener('click',()=>setViewMode(false));$('#view-list').addEventListener('click',()=>setViewMode(true));
+$('#search').value=params.get('q')||'';$('#search').addEventListener('input',render);
+$('#clear-search').addEventListener('click',()=>{$('#search').value='';render();$('#search').focus();});
+$('#category').addEventListener('change',event=>{category=event.target.value;render();});$('#saved-only').addEventListener('click',()=>{savedOnly=!savedOnly;render();});
+$('#header-saved').addEventListener('click',()=>{savedOnly=true;category='all';theme='all';$('#search').value='';render();$('.browse-panel').scrollIntoView({behavior:'smooth',block:'start'});});
+$('#reset-filters').addEventListener('click',()=>{category='all';theme='all';savedOnly=false;$('#search').value='';render();});
+function openHash() {const match=location.hash.match(/^#area-(\d+)$/);if(match) openArea(areas.find(a=>a.id===Number(match[1])),'link');}
+window.addEventListener('hashchange',openHash);
+async function init() {
+  try {
+    const response=await fetch('areas.json?v=3');if(!response.ok) throw new Error('areas');areas=await response.json();
+    const terms=[...new Set([...PLACE_TERMS,...areas.map(a=>a.name)])].sort((a,b)=>b.length-a.length);
+    termPattern=new RegExp(terms.map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
+    const categories=[...new Set(areas.map(a=>a.category))];if(!categories.includes(category)) category='all';
+    for(const value of categories) {const option=make('option','',value);option.value=value;$('#category').append(option);}
+    for(const [key,label] of THEMES) {const el=button(label,'',()=>{theme=key;render();});el.dataset.theme=key;$('#themes').append(el);}
+    initMap();render();setViewMode(listOnly);openHash();
+  } catch(error) {console.error(error);$('#load-error').hidden=false;$('#count').textContent='読み込みに失敗しました';}
+  try {
+    const response=await fetch('source.json');if(!response.ok) throw new Error('source');const source=await response.json(),colors=['#668b35','#3c826c','#3566a3','#a54f4c'];
+    source.routes.forEach((route,index)=>{
+      const item=make('details','route');item.open=index===0;item.style.setProperty('--route-color',colors[index]);item.append(make('summary','',route.name));
+      const content=make('div','route-content'),list=make('ol','station-list');
+      for(const station of route.stations) {const li=make('li'),area=areas.find(a=>a.name===station);li.append(area?button(station,'',()=>openArea(area,'link')):document.createTextNode(station));list.append(li);}
+      content.append(list,make('p','route-note','下線のある地域名から、街の詳細を開けます。'));item.append(content);$('#routes').append(item);
+    });
+    source.references.forEach(ref=>$('#references').append(link(ref.title+' ↗',ref.url,'reference-link')));
+  } catch {$('#routes-error').hidden=false;}
+}
+init();
