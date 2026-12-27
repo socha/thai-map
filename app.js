@@ -10,7 +10,7 @@ const THEMES = [
 ];
 const COLORS = {歴史:'#946044',観光:'#a64d7d',商業:'#a46712',業務:'#3f65a1',住宅:'#397859',交通:'#087d85',産業:'#776583',郊外:'#758734'};
 const SOURCES = {city:['52地域の全体図',2],center:['中心市街地の拡大図',3],administrative:['都の外形と主要行政区',1],rail:['鉄道接続・検証資料',8]};
-let areas=[], shown=[], termPattern, map, detailMap, markerLayer, locationDisplay;
+let areas=[], shown=[], termPattern, map, detailMap, markerLayer, locationDisplay, savedPlaces;
 let category=params.get('category') || 'all';
 let theme=THEMES.some(t=>t[0]===params.get('theme')) ? params.get('theme') : 'all';
 let savedOnly=params.get('saved')==='1', listOnly=params.get('view')==='list';
@@ -136,6 +136,7 @@ function initMap() {
   L.control.zoom({position:'bottomright',zoomInTitle:'地図を拡大',zoomOutTitle:'地図を縮小'}).addTo(map);
   tileLayer(map,()=>{$('#map-error').hidden=false;});markerLayer=L.layerGroup().addTo(map);
   locationDisplay=new LocationDisplay(map);
+  savedPlaces=new SavedPlaces(map,tileLayer);$('#open-hotels').disabled=false;
   for(const a of areas) {
     const marker=L.marker([a.lat,a.lng],{icon:icon(a),title:`${a.name}の詳細を開く`,alt:`${a.name}の詳細を開く`,keyboard:true,riseOnHover:true});
     marker.on('click',()=>openArea(a,'map'));marker.on('add',()=>marker.getElement()?.setAttribute('aria-label',`${a.name}の詳細を開く`));markers.set(a.id,marker);
@@ -157,6 +158,7 @@ function openArea(area,origin='link') {
   const title=make('h2','',area.name);title.id='detail-title';const actions=make('div','detail-actions');
   actions.append(saveButton(area,true),button('✎ メモ','detail-memo',()=>personalMemo.open()),button('リンクをコピー','',()=>copyAreaLink(area)),link('Google マップで地域を検索 ↗',`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('バンコク '+area.name)}`));
   hero.append(kicker,title,actions);
+  if(savedPlaces) actions.append(button('ホテル・保存した場所','',()=>savedPlaces.open()));
   const body=make('div','detail-body'),main=make('div','detail-main'),aside=make('aside','detail-aside');
   const guide=AREA_GUIDES[area.id];
   const highlights=make('section','detail-highlights');highlights.append(make('h3','','見どころと楽しみ方'));
@@ -200,6 +202,7 @@ function initDetailMap(area) {
   detailMap.fitBounds(allBounds(),{padding:[20,20]});L.marker([area.lat,area.lng],{icon:icon(area,true),title:area.name,alt:area.name}).addTo(detailMap);detailMap.invalidateSize();
   detailMap.areaPoint=[area.lat,area.lng];
   locationDisplay?.addMap(detailMap);
+  savedPlaces?.addMap(detailMap);
   locationDisplay?.syncDetails();
   if(locationDisplay?.position) locationDisplay.center(detailMap);
 }

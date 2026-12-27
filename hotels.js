@@ -1,0 +1,143 @@
+'use strict';
+
+class SavedPlaces {
+  constructor(primaryMap, tiles) {
+    this.primaryMap=primaryMap;this.tiles=tiles;this.maps=new Map();this.saved=[];
+    this.selected=null;this.preview=null;this.previewMarker=null;this.cache=new Map();
+    this.request=null;this.serial=0;this.lastSearch=0;
+    this.cookieName='bangkok_saved_places_v1';this.cookiePath=new URL('.',location.href).pathname;
+    this.dialog=document.querySelector('#hotels-dialog');
+    this.input=document.querySelector('#hotel-query');this.results=document.querySelector('#hotel-results');
+    this.message=document.querySelector('#hotel-message');this.saveButton=document.querySelector('#hotel-save');
+    this.config=fetch('hotel-search.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('config');return r.json();}).catch(()=>null);
+    try {
+      const value=this.cookie();
+      if(value) {
+        const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(value),c=>c.charCodeAt(0))));
+        if(!Array.isArray(data)||data.length>5||data.some(p=>!this.valid(p)))throw Error('invalid');
+        this.saved=data;
+      }
+    } catch { document.querySelector('#hotel-storage-status').textContent='保存した場所を読み込めませんでした。新しく保存すると上書きされます。'; }
+    this.addMap(primaryMap);this.renderSaved();
+    document.querySelector('#open-hotels').addEventListener('click',()=>this.open());
+    document.querySelector('#close-hotels').addEventListener('click',()=>this.dialog.close());
+    document.querySelector('#hotel-form').addEventListener('submit',event=>{event.preventDefault();this.search();});
+    this.input.addEventListener('input',()=>{this.cancelSearch();this.results.replaceChildren();this.select(null);this.message.textContent='検索ボタンを押して候補を探してください。';});
+    this.saveButton.addEventListener('click',()=>this.saveSelected());
+    this.dialog.addEventListener('close',()=>{this.cancelSearch();document.body.classList.toggle('modal-open',!!document.querySelector('dialog[open]'));});
+  }
+  el(tag,text='',className='') {const node=document.createElement(tag);node.textContent=text;if(className)node.className=className;return node;}
+  action(text,fn) {const b=this.el('button',text);b.type='button';b.addEventListener('click',fn);return b;}
+  valid(p) {return p&&typeof p.id==='string'&&/^[NWR]\d+$/.test(p.id)&&typeof p.name==='string'&&p.name.length>0&&p.name.length<=200&&typeof p.address==='string'&&p.address.length<=360&&typeof p.kind==='string'&&p.kind.length<=40&&Number.isFinite(p.lat)&&Math.abs(p.lat)<=90&&Number.isFinite(p.lng)&&Math.abs(p.lng)<=180;}
+  cookie() {return document.cookie.split(';').map(s=>s.trim()).find(s=>s.startsWith(this.cookieName+'='))?.slice(this.cookieName.length+1)||'';}
+  persist(next) {
+    const value=next.length?btoa(Array.from(new TextEncoder().encode(JSON.stringify(next)),b=>String.fromCharCode(b)).join('')):'';
+    if(value.length>3500)throw Error('capacity');
+    document.cookie=`${this.cookieName}=${value}; Path=${this.cookiePath}; Max-Age=${value?31536000:0}; SameSite=Lax${location.protocol==='https:'?'; Secure':''}`;
+    if(this.cookie()!==value)throw Error('cookie');
+    this.saved=next;
+    for(const target of this.maps.keys())this.draw(target);
+    this.renderSaved();
+  }
+  marker(place,target) {
+    const marker=L.marker([place.lat,place.lng],{title:place.name,alt:place.name,zIndexOffset:4500,icon:L.divIcon({className:'hotel-pin',html:'<span aria-hidden="true">★</span>',iconSize:[30,30],iconAnchor:[15,30]})}).addTo(target);
+    const content=this.el('div','','hotel-popup');content.append(this.el('strong',place.name),this.el('p',place.address));
+    marker.bindPopup(content);return marker;
+  }
+  addMap(target) {
+    if(this.maps.has(target))return;
+    this.maps.set(target,L.layerGroup().addTo(target));
+    target.once('unload',()=>this.maps.delete(target));this.draw(target);
+  }
+  draw(target) {const group=this.maps.get(target);group.clearLayers();for(const place of this.saved){const marker=this.marker(place,group);marker.placeId=place.id;}}
+  renderSaved() {
+    document.querySelector('#hotel-count').textContent=`${this.saved.length} / 5件`;
+    for(const list of [document.querySelector('#saved-hotels'),document.querySelector('#dialog-saved-hotels')]) {
+    list.replaceChildren();
+    if(!this.saved.length){list.append(this.el('li','宿泊先や行きたい場所を検索して保存できます。','hotel-empty'));continue;}
+    for(const place of this.saved) {
+      const item=this.el('li');
+      const show=this.action(place.name,()=>{if(list.id==='dialog-saved-hotels'){this.select(place);return;}this.primaryMap.setView([place.lat,place.lng],16,{animate:false});for(const m of this.maps.get(this.primaryMap).getLayers())if(m.placeId===place.id)m.openPopup();document.querySelector('#map').scrollIntoView({block:'center',behavior:'smooth'});});
+      show.className='saved-hotel-name';show.setAttribute('aria-label',place.name+'を地図で表示');
+      const remove=this.action('削除',()=>{
+        try{this.persist(this.saved.filter(p=>p.id!==place.id));document.querySelector('#hotel-storage-status').textContent=place.name+'を削除しました。';this.message.textContent=place.name+'を削除しました。';if(this.selected?.id===place.id)this.select(null);}
+        catch{document.querySelector('#hotel-storage-status').textContent='削除を保存できませんでした。Cookieの設定を確認してください。';this.message.textContent='削除を保存できませんでした。Cookieの設定を確認してください。';}
+      });remove.setAttribute('aria-label',place.name+'を保存から削除');
+      item.append(show,remove);list.append(item);
+    }
+    }
+  }
+  open() {
+    if(!this.dialog.open)this.dialog.showModal();document.body.classList.add('modal-open');
+    if(!this.preview) {
+      this.preview=L.map('hotel-preview',{scrollWheelZoom:false}).setView([13.75,100.53],11);
+      this.tiles(this.preview,()=>{document.querySelector('#hotel-preview-error').hidden=false;});
+    }
+    requestAnimationFrame(()=>this.preview.invalidateSize());this.input.focus({preventScroll:true});
+    if(this.selected)this.select(this.selected);
+  }
+  cancelSearch() {this.serial++;this.request?.abort();this.request=null;document.querySelector('#hotel-submit').disabled=false;this.results.removeAttribute('aria-busy');}
+  normalizeFeature(feature) {
+    const p=feature?.properties,c=feature?.geometry?.coordinates;
+    if(!p||feature?.geometry?.type!=='Point'||!Array.isArray(c)||!p.name)return null;
+    const address=[p.housenumber,p.street,p.locality,p.district,p.city,p.state,p.postcode,p.country].filter(v=>typeof v==='string'&&v.trim());
+    const labels={hotel:'ホテル',resort:'リゾート',hostel:'ホステル',guest_house:'ゲストハウス',motel:'モーテル',apartments:'アパートメント',restaurant:'飲食店'};
+    const result={id:String(p.osm_type)+String(p.osm_id),name:Array.from(String(p.name)).slice(0,100).join(''),address:Array.from([...new Set(address)].join(', ')).slice(0,180).join(''),kind:labels[p.osm_value]||'施設・場所',lat:c[1],lng:c[0]};
+    return this.valid(result)?result:null;
+  }
+  async search() {
+    const query=this.input.value.trim();if(query.length<2){this.message.textContent='ホテル名・施設名を2文字以上入力してください。';return;}
+    this.cancelSearch();const serial=this.serial;this.select(null);this.results.replaceChildren();
+    const key=query.toLocaleLowerCase();
+    if(this.cache.has(key)){this.renderResults(this.cache.get(key));return;}
+    if(Date.now()-this.lastSearch<2000){this.message.textContent='少し待ってから検索してください。';return;}
+    this.lastSearch=Date.now();document.querySelector('#hotel-submit').disabled=true;this.results.setAttribute('aria-busy','true');this.message.textContent='候補を検索しています…';
+    const controller=new AbortController();this.request=controller;const timeout=setTimeout(()=>controller.abort(),15000);
+    try {
+      const config=await this.config;if(serial!==this.serial)return;if(!config)throw Error('config');
+      const url=new URL(config.endpoint);url.search=new URLSearchParams({q:query,lat:'13.75',lon:'100.53',limit:String(config.limit),lang:'en',bbox:config.bbox}).toString();
+      const response=await fetch(url,{signal:controller.signal,credentials:'omit',referrerPolicy:'strict-origin-when-cross-origin'});
+      if(!response.ok)throw Error(String(response.status));const data=await response.json();
+      if(!Array.isArray(data.features))throw Error('format');if(serial!==this.serial)return;
+      const unique=new Map();for(const feature of data.features){const p=this.normalizeFeature(feature);if(p)unique.set(p.id,p);}
+      const places=[...unique.values()].slice(0,8);
+      if(this.cache.size>=20)this.cache.delete(this.cache.keys().next().value);
+      this.cache.set(key,places);this.renderResults(places);
+    } catch {
+      if(serial===this.serial)this.message.textContent='検索できませんでした。通信状態を確認し、少し待って再検索してください。保存済みの場所は引き続き表示できます。';
+    } finally {
+      clearTimeout(timeout);if(serial===this.serial){this.request=null;document.querySelector('#hotel-submit').disabled=false;this.results.removeAttribute('aria-busy');}
+    }
+  }
+  renderResults(places) {
+    this.message.textContent=places.length?`${places.length}件の候補があります。名称と住所を確認し、候補を選んでください。`:'候補が見つかりませんでした。ホテルの英語名、支店名、住所などで検索してください。';
+    this.results.replaceChildren();
+    for(const place of places) {
+      const item=this.el('li'),choose=this.action('',()=>this.select(place));choose.className='hotel-result';choose.dataset.placeId=place.id;
+      choose.append(this.el('span',place.kind,'hotel-kind'),this.el('strong',place.name),this.el('span',place.address||'住所情報なし。地図で位置を確認してください。'),this.el('span','地図で確認 →','hotel-result-action'));
+      choose.setAttribute('aria-pressed','false');item.append(choose);this.results.append(item);
+    }
+  }
+  select(place) {
+    this.selected=place;if(this.previewMarker){this.previewMarker.remove();this.previewMarker=null;}
+    document.querySelector('#hotel-selection').hidden=!place;this.saveButton.disabled=!place;
+    for(const b of this.results.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.placeId===place?.id));
+    if(!place)return;
+    document.querySelector('#hotel-selected-name').textContent=place.name;
+    document.querySelector('#hotel-selected-address').textContent=place.address;
+    document.querySelector('#hotel-selected-coordinates').textContent=`緯度 ${place.lat.toFixed(6)} / 経度 ${place.lng.toFixed(6)}`;
+    this.previewMarker=this.marker(place,this.preview);this.preview.setView([place.lat,place.lng],16,{animate:false});
+    const existing=this.saved.some(p=>p.id===place.id);this.saveButton.textContent=existing?'保存済み':'この場所を保存';this.saveButton.disabled=existing;
+    document.querySelector('#hotel-selection').scrollIntoView({block:'nearest',behavior:'smooth'});
+  }
+  saveSelected() {
+    const place=this.selected;if(!place||this.saved.some(p=>p.id===place.id))return;
+    if(this.saved.length>=5){this.message.textContent='保存は5件までです。不要な場所を削除してから追加してください。';return;}
+    try {
+      this.persist([...this.saved,place]);this.select(place);
+      this.message.textContent=place.name+'を保存しました。紫のピンで表示します。';
+      document.querySelector('#hotel-storage-status').textContent='場所をCookieに保存しました。';
+      this.primaryMap.setView([place.lat,place.lng],15,{animate:false});
+    } catch(error) {this.message.textContent=error.message==='capacity'?'保存容量を超えています。不要な場所を削除してから追加してください。':'保存できませんでした。ブラウザのCookie設定を確認してください。候補はこの画面に残っています。';}
+  }
+}
