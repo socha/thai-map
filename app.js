@@ -131,7 +131,7 @@ function layoutMapLabels() {
   }
 }
 function initMap() {
-  if(!window.L) {$('#map-error').hidden=false;$('#locate-button').disabled=true;$('#map').addEventListener('click',()=>openSource('city'));document.querySelectorAll('.map-presets button').forEach(b=>b.disabled=true);return;}
+  if(!window.L) {$('#map-error').hidden=false;$('#recenter-location').disabled=true;$('#map').addEventListener('click',()=>openSource('city'));document.querySelectorAll('.map-presets button').forEach(b=>b.disabled=true);return;}
   $('#map').replaceChildren();map=L.map('map',{scrollWheelZoom:false,zoomControl:false});
   L.control.zoom({position:'bottomright',zoomInTitle:'地図を拡大',zoomOutTitle:'地図を縮小'}).addTo(map);
   tileLayer(map,()=>{$('#map-error').hidden=false;});markerLayer=L.layerGroup().addTo(map);
@@ -173,7 +173,7 @@ function openArea(area,origin='link') {
     const section=make('section','detail-map-section');section.append(make('h3','','バンコクの中の位置'));
     const host=make('div');host.id='detail-map';host.setAttribute('aria-label',`${area.name}の位置を示すバンコク地図`);section.append(host);
     const controls=make('div','detail-map-actions');controls.append(button('バンコク全体','',()=>detailMap?.fitBounds(allBounds(),{padding:[20,20]})),button('この地域を拡大','',()=>detailMap?.setView([area.lat,area.lng],14)));
-    const locate=button('◎ 現在地を表示','',()=>{if(detailMap) locationDisplay?.showOnMap(detailMap);});locate.id='detail-locate';controls.append(locate);
+    const locate=button('','location-icon',()=>{if(detailMap) locationDisplay?.showOnMap(detailMap);});locate.id='detail-locate';locate.setAttribute('aria-label','現在地を取得');locate.append($('#recenter-location svg').cloneNode(true));controls.append(locate);
     const locationMessage=make('p');locationMessage.id='detail-location-message';locationMessage.setAttribute('role','status');
     const error=make('p','detail-map-error','背景地図を読み込めません。地域検索リンクをご利用ください。');error.id='detail-map-error';error.hidden=true;
     section.append(controls,locationMessage,error,make('p','','ピンは地域の代表地点です。施設の入口を示すものではありません。'));aside.append(section);

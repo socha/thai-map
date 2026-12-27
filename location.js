@@ -9,13 +9,11 @@ class LocationDisplay {
     this.position = null;
     this.stale = false;
     this.generation = 0;
-    this.button = document.querySelector('#locate-button');
-    this.recenter = document.querySelector('#recenter-location');
+    this.button = document.querySelector('#recenter-location');
     this.status = document.querySelector('#location-status');
     this.message = document.querySelector('#location-message');
     this.coordinates = document.querySelector('#location-coordinates');
-    this.button.addEventListener('click', () => this.active ? this.stop() : this.start());
-    this.recenter.addEventListener('click', () => this.center());
+    this.button.addEventListener('click', () => this.showOnMap(this.primaryMap));
     window.addEventListener('pagehide', () => this.stop());
     this.addMap(primaryMap);
   }
@@ -30,7 +28,15 @@ class LocationDisplay {
   syncDetails() {
     const button = document.querySelector('#detail-locate');
     const message = document.querySelector('#detail-location-message');
-    if (button) button.textContent = this.position ? '◎ 現在地と地域を表示' : this.active ? '現在地を取得中…' : '◎ 現在地を表示';
+    const busy=this.active&&!this.position;
+    this.button.classList.toggle('has-position',!!this.position&&!this.stale);
+    this.button.setAttribute('aria-label',this.position?'現在地に戻る':'現在地を取得');
+    this.button.title=this.position?'現在地に戻る':'現在地を取得';
+    if (button) {
+      const label=this.position?'現在地と地域を表示':'現在地を取得';
+      button.setAttribute('aria-label',label);button.title=label;
+      button.setAttribute('aria-busy',String(busy));button.classList.toggle('has-position',!!this.position&&!this.stale);
+    }
     if (message) message.textContent = this.active || this.position || !this.status.hidden ? this.message.textContent : '現在地を表示すると、この地図にも青い点が表示されます。';
   }
 
@@ -40,6 +46,7 @@ class LocationDisplay {
   }
 
   start() {
+    if (this.active) return;
     this.status.hidden = false;
     if (!window.isSecureContext || !navigator.geolocation) {
       this.message.textContent = 'このブラウザでは現在地を取得できません。HTTPSでサイトを開くか、位置情報に対応したブラウザをお使いください。';
@@ -47,8 +54,6 @@ class LocationDisplay {
     }
     this.active = true;
     const generation = ++this.generation;
-    this.button.textContent = '■ 現在地を停止';
-    this.button.setAttribute('aria-pressed', 'true');
     this.button.setAttribute('aria-busy', 'true');
     this.message.textContent = '現在地を取得しています。確認画面が出たら、位置情報の利用を許可してください。';
     this.syncDetails();
@@ -68,7 +73,6 @@ class LocationDisplay {
           this.message.textContent = '青い点が現在地です。移動すると更新されます。淡い円は位置の精度の目安です。';
           this.coordinates.textContent = `緯度 ${latitude.toFixed(6)} / 経度 ${longitude.toFixed(6)} · 精度の目安 ±${Math.round(accuracy).toLocaleString('ja-JP')} m`;
           this.coordinates.hidden = false;
-          this.recenter.hidden = false;
           if (firstFix) {
             this.center();
             for (const target of this.maps.keys()) if (target !== this.primaryMap) this.center(target);
@@ -121,10 +125,7 @@ class LocationDisplay {
       if (entry.circle) target.removeLayer(entry.circle);
       entry.marker = entry.circle = null;
     }
-    this.button.textContent = '◎ 現在地を表示';
-    this.button.setAttribute('aria-pressed', 'false');
     this.button.setAttribute('aria-busy', 'false');
-    this.recenter.hidden = true;
     this.coordinates.hidden = true;
     this.coordinates.textContent = '';
     this.message.textContent = message;
@@ -143,9 +144,9 @@ class LocationDisplay {
       this.syncDetails();return;
     }
     const messages = {
-      1:'位置情報の利用が許可されていません。ブラウザのサイト設定と端末の位置情報設定を確認して、もう一度「現在地を表示」を押してください。',
+      1:'位置情報の利用が許可されていません。ブラウザと端末の位置情報設定を確認し、地図の照準アイコンを押してください。',
       2:'現在地を取得できませんでした。端末の位置情報を有効にして、電波の届く場所でもう一度お試しください。',
-      3:'現在地の取得に時間がかかっています。場所を変えるか、少し待って「現在地を表示」を押してください。'
+      3:'現在地の取得に時間がかかっています。場所を変えるか、少し待って地図の照準アイコンを押してください。'
     };
     this.stop(messages[code] || messages[2]);
   }
