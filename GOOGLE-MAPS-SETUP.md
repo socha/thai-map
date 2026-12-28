@@ -6,7 +6,7 @@
 
 1. [Google Cloud](https://console.cloud.google.com/)でプロジェクトを選択・作成し、課金アカウントを関連付けます。
 2. Maps JavaScript API、Places API (New)、Routes APIを有効にします。
-3. ブラウザ用APIキーを作り、アプリケーション制限を「ウェブサイト」に設定します。許可する参照元は `https://socha.github.io/thai-map/*`。開発用キーは別にして `http://127.0.0.1:8765/*` を許可します。API制限も上記3つに絞ります。
+3. ブラウザ用APIキーを作り、アプリケーション制限を「ウェブサイト」に設定します。許可する参照元は `https://socha.github.io/*`。ブラウザが送るRefererからページのパスが省略される場合があるため、ホスト単位で制限します。開発用キーは別にして `http://127.0.0.1:8765/*` を許可します。API制限も上記3つに絞ります。
 4. 各APIの割当上限を設定します。予算通知だけでは利用は止まりません。以下の注意を確認してください。
 5. [このリポジトリのActions Secrets](https://github.com/socha/thai-map/settings/secrets/actions)へ `GOOGLE_MAPS_API_KEY` という名前でキーを保存します。チャットやソースコードへキーを貼る必要はありません。
 6. 実検索・背景地図の確認後、Repository variable `GOOGLE_MAPS_ENABLED` を `true` にし、[公開ワークフロー](https://github.com/socha/thai-map/actions/workflows/pages.yml)を実行します。以後はmainへの更新で自動公開されます。
