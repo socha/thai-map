@@ -49,6 +49,26 @@ recalculates its own road geometry; the link transfers locations, mode and order
 not the exact OSRM path. No API key or account authentication is required by this
 site. The destination Google Maps app controls any navigation sign-in prompts.
 
+## Sharing and import
+
+The route dialog's sharing panel exports a UTF-8 JSON file or a share URL with
+the same versioned `{v,n,m,s}` payload encoded as base64url in the fragment.
+Only route title, travel mode, and ordered stop IDs/names/coordinates are included;
+GPS, personal notes, and separately saved hotels are excluded. Links contain a
+snapshot, not a synchronized shared itinerary. The fragment is not sent in HTTP
+requests to the site host. Anyone given the link can read the itinerary.
+
+Recipients can open a link, paste it or JSON, or choose a JSON file. A preview
+lists destinations in order before explicit replacement of the existing route.
+Imports require 1–10 unique valid stops, supported version/mode, bounded names,
+finite coordinates in range, a 16KB input limit, and the existing 3500-character
+cookie capacity. Cookie writes are verified before committing the visible state;
+failure preserves the old itinerary and keeps the preview available for retry.
+Imported routes support all existing editing, routing and Google Maps actions.
+Native sharing is used where available, with clipboard and selectable-link
+fallbacks. `verify_sharing.py` checks file/link roundtrips, Unicode, inert HTML,
+cancellation, malformed data, mobile layout, and blocked-cookie recovery.
+
 ## Verification
 
 The workspace's `verify_route.py` exercises detail-to-search-to-route selection,

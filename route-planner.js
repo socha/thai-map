@@ -32,6 +32,7 @@ class RoutePlanner {
     this.dialog.addEventListener('close',()=>{this.finishDrag(false);document.body.classList.toggle('modal-open',!!document.querySelector('dialog[open]'));});
     this.dialog.addEventListener('cancel',e=>{if(this.drag){e.preventDefault();this.finishDrag(false);}});
     window.addEventListener('beforeunload',e=>{if(this.dirty){e.preventDefault();e.returnValue='';}});
+    this.sharing=new RouteShare(this);
   }
   el(tag,text='',className='') {const e=document.createElement(tag);e.textContent=text;if(className)e.className=className;return e;}
   button(text,action,className='') {const b=this.el('button',text,className);b.type='button';b.addEventListener('click',action);UI.decorate(b,text);return b;}
@@ -69,9 +70,9 @@ class RoutePlanner {
     const [stop]=this.state.s.splice(index,1);this.state.s.splice(next,0,stop);this.changed(`${stop[1]}を${next+1}番目に移動しました。`);
     this.list.querySelector(`[data-stop-id="${id}"] .route-drag-handle`)?.focus({preventScroll:true});
   }
-  changed(message='') {
+  changed(message='',persist=true) {
     this.finishDrag(false);this.serial++;this.request?.abort();this.request=null;this.result=null;
-    this.render();this.save();
+    this.render();if(persist)this.save();
     if(message)this.status.textContent=message+(this.state.s.length>=2?' 「ルートを検索」で経路を更新できます。':'');
     document.dispatchEvent(new Event('triproutechange'));
   }
