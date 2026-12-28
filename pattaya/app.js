@@ -3,7 +3,7 @@ const $ = selector => document.querySelector(selector);
 const areaDialog = $('#area-dialog');
 const params = new URLSearchParams(location.search);
 const THEMES = [
-  ['all','すべて',null], ['history','寺院・歴史',/寺院|寺|歴史|宮殿|王宮/],
+  ['all','すべて',null], ['budget','安い食事',/手頃な食事｜/], ['history','寺院・歴史',/寺院|寺|歴史|宮殿|王宮/],
   ['food','食・市場',/料理|飲食|食堂|市場|屋台|海鮮/], ['shopping','買い物',/モール|買い物|百貨店|雑貨|卸売/],
   ['cafe','カフェ',/カフェ|ベーカリー/], ['nature','海・自然',/ビーチ|海岸|島|庭園|植物|公園|湖|貯水池/],
   ['transport','交通',/桟橋|港|船|乗車|交通/]
@@ -264,7 +264,7 @@ function openHash() {const match=location.hash.match(/^#area-(\d+)$/);if(match) 
 window.addEventListener('hashchange',openHash);
 async function init() {
   try {
-    const response=await fetch('areas.json?v=24');if(!response.ok) throw new Error('areas');areas=await response.json();
+    const response=await fetch('areas.json?v=25');if(!response.ok) throw new Error('areas');areas=await response.json();
     const terms=[...new Set([...PLACE_TERMS,...Object.values(AREA_GUIDES).flatMap(guide=>guide.terms||[]),...areas.map(a=>a.name)])].sort((a,b)=>b.length-a.length);
     termPattern=new RegExp(terms.map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
     const categories=[...new Set(areas.map(a=>a.category))];if(!categories.includes(category)) category='all';

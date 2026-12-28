@@ -184,12 +184,12 @@
     "category": "郊外",
     "lat": 12.817,
     "lng": 100.916,
-    "summary": "南側の海岸と地元の海鮮店。ナージョムティエンとバンサレーの間で一息。",
+    "summary": "南側の海岸と麺・ご飯物の食堂。ナージョムティエンとバンサレーの間で一息。",
     "searchCity": "ナージョムティエン",
-    "guide": "バーンアンプー・ビーチ、プリーチャー・シーフード（バーンアンプー）を候補に、走る区間と降りて過ごす区間を分けて計画できます。",
+    "guide": "バーンアンプー・ビーチ、ジェー・クン・ウタイ（ナージョムティエン13）を候補に、バイク移動と散策・食事を組み合わせられます。",
     "sources": [
       "https://www.thailandtourismdirectory.go.th/en/attraction/2331",
-      "https://www.thailandtourismdirectory.go.th/th/restaurants/84285"
+      "https://ph.trip.com/moments/detail/pattaya-208-154157698?locale=en-PH"
     ]
   },
   {
@@ -213,12 +213,12 @@
     "category": "郊外",
     "lat": 13.166,
     "lng": 100.931,
-    "summary": "北側の海辺の町へ。コーロイと海鮮店を組み合わせる近郊の一日。",
+    "summary": "北側の海辺の町へ。コーロイの散策と一皿の麺料理を楽しむ一日。",
     "searchCity": "シラチャ",
-    "guide": "コーロイ（シラチャ）、ムームアロイ（シラチャ店）を候補に、走る区間と降りて過ごす区間を分けて計画できます。",
+    "guide": "コーロイ（シラチャ）、ナイ・ブン・ヌードル（シラチャ）を候補に、バイク移動と散策・食事を組み合わせられます。",
     "sources": [
       "https://www.thailandtourismdirectory.go.th/en/attraction/1704",
-      "https://www.openrice.com/en/chonburi/r-mum-aroi-si-racha-thai-food-general-seafood-r15983"
+      "https://restaurantguru.com/Nai-Bun-Noodles-Bang-Phra"
     ]
   }
 ]

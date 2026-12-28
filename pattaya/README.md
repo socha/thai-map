@@ -60,3 +60,20 @@ Validation: 69 area dialogs, full facility copy, Google buttons/new tabs,
 selected map/route targets, responsive widths 320-1440, initial map extent
 with remote GPS, Japanese search bbox, saved favorites including ID 17,
 preserved walking cookie, boat guard, and cross-edition storage isolation.
+
+
+## v25：手頃な食事を優先（2026-12-28）
+
+ユーザーの継続的な編集方針：飲食情報は安い店を多く掲載する。高級な飲食店は不要。
+バンコク・パタヤそれぞれ11件の食堂・麺店・市場等を追加。ホテル内ダイニング、
+高価格帯の専門店などの掲載を整理し、施設そのものの地図上の目印は維持する。
+各項目に料理、普通盛りや一皿料理の選び方、支店・地域の区別、情報源を記載。
+価格は推測で一律に付けない。確認できた99バーツの掲載例は確認年月・飲み物別・
+現地価格優先を明記。営業時間や最安を断定しない。
+
+既存の絞り込みに「安い食事」を追加。説明の「手頃な食事｜」を含む地域を抽出し、
+URLのtheme=budgetで状態を共有できる。新規22件に加え、既存のピア21等も対象。
+地域ID・保存スキーマ・Cookieパス・利用者が保存した店やルートは変更しない。
+公開の施設項目数：バンコク179件、パタヤ47件（景勝地や複合施設も含む）。
+検証：全69地域の詳細、検索リンク、22件の日本語検索変換、安い食事の絞り込み、
+高級飲食店の非掲載、スマホ表示、パタヤの地図範囲と保存データの保持。
