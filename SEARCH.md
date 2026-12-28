@@ -1,5 +1,13 @@
 # Place search
 
+Google integration is implemented for both destinations. It remains disabled until
+the owner supplies a restricted browser API key and finishes the billing/quota and
+live API checks in [GOOGLE-MAPS-SETUP.md](GOOGLE-MAPS-SETUP.md). The Pages workflow
+generates `maps-config.json` from `GOOGLE_MAPS_API_KEY` and `GOOGLE_MAPS_ENABLED`.
+Google results are saved/shared by Place ID only; their names/coordinates are
+resolved into memory when displayed. The following describes the default Photon
+mode, retained while Google is not configured.
+
 `place-names.js` expands common Japanese hotel and area names into provider search
 names, including hiragana, half-width kana, spaces and middle dots. Unknown names
 remain in the query. This is an alias dictionary, not a general translation service;

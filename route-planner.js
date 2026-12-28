@@ -14,7 +14,7 @@ class RoutePlanner {
     this.status=document.querySelector('#route-status');this.saveStatus=document.querySelector('#route-save-status');
     this.config=fetch('routing.json').then(r=>{if(!r.ok)throw Error('config');return r.json();}).catch(()=>null);
     let invalid=false;
-    try {const raw=this.cookie();if(raw){const state=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(raw),c=>c.charCodeAt(0))));if(!this.validState(state))throw Error('format');this.state=state;}}
+    try {const raw=this.cookie();if(raw){const state=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(raw),c=>c.charCodeAt(0))));if(!this.validState(state))throw Error('format');this.state=MapServices.storedState(state);}}
     catch {invalid=true;}
     this.addMap(primaryMap);this.render();
     this.saveStatus.textContent=invalid?'保存済みルートを読み込めませんでした。編集すると新しい内容で保存します。':this.state.s.length?'保存済みのルートを読み込みました。':'追加・並べ替えは自動で保存されます。';
@@ -32,19 +32,19 @@ class RoutePlanner {
     this.dialog.addEventListener('close',()=>{this.finishDrag(false);document.body.classList.toggle('modal-open',!!document.querySelector('dialog[open]'));});
     this.dialog.addEventListener('cancel',e=>{if(this.drag){e.preventDefault();this.finishDrag(false);}});
     window.addEventListener('beforeunload',e=>{if(this.dirty){e.preventDefault();e.returnValue='';}});
-    this.sharing=new RouteShare(this);
+    this.sharing=new RouteShare(this);queueMicrotask(()=>this.restorePlaces());
   }
   el(tag,text='',className='') {const e=document.createElement(tag);e.textContent=text;if(className)e.className=className;return e;}
   button(text,action,className='') {const b=this.el('button',text,className);b.type='button';b.addEventListener('click',action);UI.decorate(b,text);return b;}
   bind(id,action) {document.getElementById(id).addEventListener('click',action);}
   cookie() {return document.cookie.split(';').map(s=>s.trim()).find(s=>s.startsWith(this.cookieName+'='))?.slice(this.cookieName.length+1)||'';}
-  validStop(s) {return Array.isArray(s)&&s.length===4&&typeof s[0]==='string'&&/^[NWR]\d+$/.test(s[0])&&typeof s[1]==='string'&&s[1].trim().length>0&&s[1].length<=200&&Number.isFinite(s[2])&&Math.abs(s[2])<=90&&Number.isFinite(s[3])&&Math.abs(s[3])<=180;}
+  validStop(s) {return Array.isArray(s)&&s.length===4&&typeof s[0]==='string'&&MapServices.validId(s[0])&&typeof s[1]==='string'&&s[1].trim().length>0&&s[1].length<=200&&((MapServices.isGoogle(s[0])&&s[2]===null&&s[3]===null)||(Number.isFinite(s[2])&&Math.abs(s[2])<=90&&Number.isFinite(s[3])&&Math.abs(s[3])<=180));}
   validState(s) {return s&&s.v===1&&typeof s.n==='string'&&s.n.length<=40&&['walking','driving'].includes(s.m)&&Array.isArray(s.s)&&s.s.length<=10&&s.s.every(p=>this.validStop(p))&&new Set(s.s.map(p=>p[0])).size===s.s.length;}
   save() {
     this.dirty=true;
     try {
       if(!this.validState(this.state))throw Error('format');
-      const value=btoa(Array.from(new TextEncoder().encode(JSON.stringify(this.state)),b=>String.fromCharCode(b)).join(''));
+      const value=btoa(Array.from(new TextEncoder().encode(JSON.stringify(MapServices.storedState(this.state))),b=>String.fromCharCode(b)).join(''));
       if(value.length>3500)throw Error('capacity');
       document.cookie=`${this.cookieName}=${value}; Path=${this.cookiePath}; Max-Age=31536000; SameSite=Lax${location.protocol==='https:'?'; Secure':''}`;
       if(this.cookie()!==value)throw Error('cookie');
@@ -94,7 +94,7 @@ class RoutePlanner {
       handle.addEventListener('pointerdown',e=>this.startDrag(e,item,handle));
       const number=this.el('span',String(index+1),'route-stop-number');
       const body=this.el('div','','route-stop-body'),tag=index===0?'出発':index===this.state.s.length-1?'到着':'立ち寄り';
-      const show=this.button(name,()=>{this.preview?.setView([stop[2],stop[3]],16);document.querySelector('#route-map').scrollIntoView({block:'center',behavior:'smooth'});},'route-stop-name');
+      const show=this.button(name,()=>{if(!MapServices.stopLocated(stop)){this.restorePlaces();return;}this.preview?.setView([stop[2],stop[3]],16);document.querySelector('#route-map').scrollIntoView({block:'center',behavior:'smooth'});},'route-stop-name');
       body.append(this.el('span',tag,'route-stop-tag'),show);
       const actions=this.el('div','','route-stop-actions');
       for(const [text,delta] of [['↑',-1],['↓',1]]) {
@@ -112,8 +112,10 @@ class RoutePlanner {
     document.querySelector('#route-calculate').disabled=this.state.s.length<2;
     document.querySelector('#route-calculate').textContent='ルートを検索';
     this.status.textContent=this.state.s.length<2?'2か所以上追加すると、道路に沿ったルートを検索できます。':'立ち寄り先の番号は訪問順です。「ルートを検索」で道路に沿った経路を表示します。';
-    document.querySelector('#route-legs').replaceChildren();
+    document.querySelector('#route-legs').replaceChildren();document.querySelector('#route-warnings')?.remove();
     this.drawAll();this.googleLinks();
+    if(MapServices.active)MapServices.attribution(document.querySelector('.route-editor'),MapServices.known(this.state.s.map(s=>s[0])));
+
     if(this.result)this.showResult(this.result);
   }
   startDrag(e,item,handle) {
@@ -145,6 +147,7 @@ class RoutePlanner {
     const group=this.maps.get(target);group.clearLayers();
     if(this.result)L.geoJSON(this.result.geometry,{style:{color:'#ca542a',weight:5,opacity:0.85},interactive:false}).addTo(group);
     this.state.s.forEach((stop,index)=>{
+      if(!MapServices.stopLocated(stop))return;
       const label=this.el('span',String(index+1),'trip-pin-number');
       const marker=L.marker([stop[2],stop[3]],{icon:L.divIcon({className:'trip-pin',html:label,iconSize:[32,32],iconAnchor:[16,16]}),title:`ルート ${index+1}: ${stop[1]}`,alt:`ルート ${index+1}: ${stop[1]}`,zIndexOffset:8000}).addTo(group);
       marker.bindTooltip(this.el('span',`${index+1}. ${stop[1]}`),{direction:'top'});
@@ -154,17 +157,23 @@ class RoutePlanner {
   fit() {
     if(!this.preview)return;this.preview.invalidateSize();
     if(!this.state.s.length)this.preview.setView([13.752,100.548],12);
-    else {const points=this.result?this.result.geometry.coordinates.map(c=>[c[1],c[0]]):this.state.s.map(s=>[s[2],s[3]]);this.preview.fitBounds(points,{padding:[30,30],maxZoom:16,animate:false});}
+    else {const points=this.result?this.result.geometry.coordinates.map(c=>[c[1],c[0]]):this.state.s.filter(MapServices.stopLocated).map(s=>[s[2],s[3]]);if(!points.length)return;this.preview.fitBounds(points,{padding:[30,30],maxZoom:16,animate:false});}
   }
   key() {return JSON.stringify([this.state.m,this.state.s.map(s=>[s[2],s[3]])]);}
   async calculate() {
     if(this.state.s.length<2||this.request)return;
+    if(!this.state.s.every(MapServices.stopLocated)){this.status.textContent='保存した場所の読み込みが必要です。';await this.restorePlaces();return;}
     const key=this.key();if(this.cache.has(key)){this.showResult(this.cache.get(key));return;}
     if(Date.now()-this.lastRequest<1200){this.status.textContent='少し待ってから、もう一度検索してください。';return;}
     const serial=++this.serial,controller=new AbortController();this.request=controller;
     const button=document.querySelector('#route-calculate');button.disabled=true;button.textContent='検索中…';this.status.textContent='道路に沿ったルートを検索しています…';
     const timeout=setTimeout(()=>controller.abort(),20000);
     try {
+      if(MapServices.configured){
+        this.lastRequest=Date.now();const route=await MapServices.route(this.state.s,this.state.m);
+        if(serial===this.serial){this.cache.set(key,route);this.showResult(route);}return;
+      }
+      if(this.state.s.some(s=>MapServices.isGoogle(s[0])))throw Error('unavailable');
       const config=await this.config;if(serial!==this.serial)return;if(!config?.[this.state.m])throw Error('config');
       const coords=this.state.s.map(s=>`${s[3]},${s[2]}`).join(';'),url=new URL(config[this.state.m]+coords);
       url.search=new URLSearchParams({overview:'full',geometries:'geojson',steps:'false',alternatives:'false',radiuses:this.state.s.map(()=>'200').join(';')}).toString();
@@ -186,15 +195,29 @@ class RoutePlanner {
     const list=document.querySelector('#route-legs');list.replaceChildren();
     route.legs.forEach((leg,i)=>list.append(this.el('li',`${i+1} → ${i+2}　${this.distance(leg.distance)} · ${this.time(leg.duration)}`)));
     this.drawAll();if(this.dialog.open)this.fit();
+    if(MapServices.active){MapServices.attribution(document.querySelector('.route-map-panel'));document.querySelector('#route-warnings')?.remove();if(route.warnings?.length){const warning=this.el('p',route.warnings.join(' '),'notice');warning.id='route-warnings';this.status.after(warning);}}
   }
   googleLinks() {
     const host=document.querySelector('#route-google-links');host.replaceChildren();const stops=this.state.s;
     document.querySelector('#route-google-note').hidden=stops.length<=5;
-    if(stops.length<2)return;
+    if(stops.length<2||!stops.every(MapServices.stopLocated))return;
     for(let start=0;start<stops.length-1;start+=4) {
       const part=stops.slice(start,start+5),coord=s=>`${s[2]},${s[3]}`;
       const url=new URL('https://www.google.com/maps/dir/');url.search=new URLSearchParams({api:'1',origin:coord(part[0]),destination:coord(part.at(-1)),travelmode:this.state.m,...(part.length>2?{waypoints:part.slice(1,-1).map(coord).join('|')}:{})}).toString();
+      if(MapServices.isGoogle(part[0][0]))url.searchParams.set('origin_place_id',part[0][0].slice(2));
+      if(MapServices.isGoogle(part.at(-1)[0]))url.searchParams.set('destination_place_id',part.at(-1)[0].slice(2));
+      if(part.length>2&&part.slice(1,-1).every(s=>MapServices.isGoogle(s[0])))url.searchParams.set('waypoint_place_ids',part.slice(1,-1).map(s=>s[0].slice(2)).join('|'));
       const a=this.el('a',stops.length<=5?'Googleマップでこのルートを開く ↗':`Googleマップで ${start+1} → ${start+part.length} を開く ↗`);a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';host.append(a);
     }
   }
+  async restorePlaces() {
+    const state=this.state,ok=await MapServices.hydrateState(state);
+    if(this.state!==state)return;
+    this.render();
+    let retry=document.querySelector('#route-refresh-places');
+    if(!retry){retry=this.button('保存した場所を再読み込み',()=>this.restorePlaces());retry.id='route-refresh-places';this.status.after(retry);}
+    retry.hidden=ok;
+    if(!ok)this.status.textContent='一部の場所を読み込めませんでした。保存した順序は保持されています。再読み込みできます。';
+  }
+
 }

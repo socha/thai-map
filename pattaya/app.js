@@ -110,6 +110,8 @@ function icon(area,selected=false) {
   return L.divIcon({className:'area-pin'+(selected?' is-selected':''),html:shell.innerHTML,iconSize:[28,28],iconAnchor:[14,14]});
 }
 function tileLayer(target,onError) {
+  if(MapServices.active)return MapServices.tiles(target,onError);
+  if(MapServices.configured){onError();return L.layerGroup().addTo(target);}
   const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'});
   tiles.on('tileerror',onError);tiles.addTo(target);return tiles;
 }
@@ -263,6 +265,7 @@ $('#clear-filters').addEventListener('click',()=>{$('#reset-filters').click();$(
 function openHash() {const match=location.hash.match(/^#area-(\d+)$/);if(match) openArea(areas.find(a=>a.id===Number(match[1])),'link');}
 window.addEventListener('hashchange',openHash);
 async function init() {
+  await MapServices.init();
   try {
     const response=await fetch('areas.json?v=25');if(!response.ok) throw new Error('areas');areas=await response.json();
     const terms=[...new Set([...PLACE_TERMS,...Object.values(AREA_GUIDES).flatMap(guide=>guide.terms||[]),...areas.map(a=>a.name)])].sort((a,b)=>b.length-a.length);

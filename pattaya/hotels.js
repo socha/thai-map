@@ -15,10 +15,10 @@ class SavedPlaces {
       if(value) {
         const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(value),c=>c.charCodeAt(0))));
         if(!Array.isArray(data)||data.length>5||data.some(p=>!this.valid(p)))throw Error('invalid');
-        this.saved=data;
+        this.saved=data.map(p=>MapServices.isGoogle(p.id)?MapServices.reference(p.id):p);
       }
     } catch { document.querySelector('#hotel-storage-status').textContent='保存した場所を読み込めませんでした。新しく保存すると上書きされます。'; }
-    this.addMap(primaryMap);document.querySelector('#hotel-focus-controls').append(this.focusControl(primaryMap));this.renderSaved();
+    this.addMap(primaryMap);document.querySelector('#hotel-focus-controls').append(this.focusControl(primaryMap));this.renderSaved();queueMicrotask(()=>this.restorePlaces());
     document.querySelector('#open-hotels').addEventListener('click',()=>this.open());
     document.querySelector('#close-hotels').addEventListener('click',()=>this.dialog.close());
     document.querySelector('#hotel-form').addEventListener('submit',event=>{event.preventDefault();this.search();});
@@ -31,10 +31,10 @@ class SavedPlaces {
   }
   el(tag,text='',className='') {const node=document.createElement(tag);node.textContent=text;if(className)node.className=className;return node;}
   action(text,fn) {const b=this.el('button',text);b.type='button';b.addEventListener('click',fn);UI.decorate(b,text);return b;}
-  valid(p) {return p&&typeof p.id==='string'&&/^[NWR]\d+$/.test(p.id)&&typeof p.name==='string'&&p.name.length>0&&p.name.length<=200&&typeof p.address==='string'&&p.address.length<=360&&typeof p.kind==='string'&&p.kind.length<=40&&Number.isFinite(p.lat)&&Math.abs(p.lat)<=90&&Number.isFinite(p.lng)&&Math.abs(p.lng)<=180;}
+  valid(p) {if(p&&MapServices.isGoogle(p.id)&&Object.keys(p).length===1)return true;return p&&typeof p.id==='string'&&MapServices.validId(p.id)&&typeof p.name==='string'&&p.name.length>0&&p.name.length<=200&&typeof p.address==='string'&&p.address.length<=360&&typeof p.kind==='string'&&p.kind.length<=40&&Number.isFinite(p.lat)&&Math.abs(p.lat)<=90&&Number.isFinite(p.lng)&&Math.abs(p.lng)<=180;}
   cookie() {return document.cookie.split(';').map(s=>s.trim()).find(s=>s.startsWith(this.cookieName+'='))?.slice(this.cookieName.length+1)||'';}
   persist(next) {
-    const value=next.length?btoa(Array.from(new TextEncoder().encode(JSON.stringify(next)),b=>String.fromCharCode(b)).join('')):'';
+    const value=next.length?btoa(Array.from(new TextEncoder().encode(JSON.stringify(next.map(MapServices.storedPlace))),b=>String.fromCharCode(b)).join('')):'';
     if(value.length>3500)throw Error('capacity');
     document.cookie=`${this.cookieName}=${value}; Path=${this.cookiePath}; Max-Age=${value?31536000:0}; SameSite=Lax${location.protocol==='https:'?'; Secure':''}`;
     if(this.cookie()!==value)throw Error('cookie');
@@ -44,7 +44,7 @@ class SavedPlaces {
   }
   marker(place,target,number=null) {
     const anchor=this.el('a','','saved-place-link');
-    anchor.href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.lat+','+place.lng)}`;
+    anchor.href=MapServices.placeURL(place);
     anchor.target='_blank';anchor.rel='noopener noreferrer';anchor.title=place.name+' — Googleマップで開く';anchor.setAttribute('aria-label',place.name+'の位置をGoogleマップで開く（新しいタブ）');
     anchor.append(this.el('span',number===null?'★':'★'+number,'hotel-symbol'),this.el('span',place.name,'hotel-name'));
     L.DomEvent.disableClickPropagation(anchor);
@@ -55,14 +55,15 @@ class SavedPlaces {
     this.maps.set(target,L.layerGroup().addTo(target));
     target.once('unload',()=>{this.maps.delete(target);this.focusControls.delete(target);});this.draw(target);
   }
-  draw(target) {const group=this.maps.get(target);group.clearLayers();this.saved.forEach((place,index)=>{const marker=this.marker(place,group,index+1);marker.placeId=place.id;});this.highlight(target);}
+  draw(target) {const group=this.maps.get(target);group.clearLayers();this.saved.forEach((place,index)=>{if(!MapServices.located(place))return;const marker=this.marker(place,group,index+1);marker.placeId=place.id;});this.highlight(target);}
   highlight(target) {
     for(const marker of this.maps.get(target)?.getLayers()||[]) {
       const focused=marker.placeId===target.savedPlaceId;
       marker.getElement()?.classList.toggle('is-focused',focused);marker.setZIndexOffset(focused?10000:6500);
     }
   }
-  focusPlace(place,target=this.primaryMap) {
+  async focusPlace(place,target=this.primaryMap) {
+    if(!MapServices.located(place)){try{place=await MapServices.resolve(place.id);}catch{notify(MapServices.message());return;}}
     if(target===this.primaryMap&&typeof setViewMode==='function')setViewMode(false);
     target.savedPlaceId=place.id;target.invalidateSize();target.setView([place.lat,place.lng],17,{animate:false});this.highlight(target);this.renderFocus(target);
     if(target===this.primaryMap)document.querySelector('#map').scrollIntoView({block:'center',behavior:'smooth'});
@@ -85,6 +86,7 @@ class SavedPlaces {
   }
   renderSaved() {
     for(const target of this.focusControls.keys())this.renderFocus(target);
+    if(MapServices.active){MapServices.attribution(document.querySelector('.dialog-saved-places'),this.saved);MapServices.attribution(document.querySelector('#saved-hotels').parentElement,this.saved);}
     document.querySelector('#hotel-count').textContent=`${this.saved.length} / 5件`;
     for(const list of [document.querySelector('#saved-hotels'),document.querySelector('#dialog-saved-hotels')]) {
     list.replaceChildren();
@@ -127,7 +129,7 @@ class SavedPlaces {
   }
   async search() {
     const input=this.input.value.trim();if(input.length<2){this.message.textContent='ホテル名・施設名を2文字以上入力してください。';return;}
-    const translated=japanesePlaceQuery(input),query=translated.query;
+    const translated=MapServices.configured?{query:input,changed:false}:japanesePlaceQuery(input),query=translated.query;
     document.querySelector('#hotel-search-name').textContent=translated.changed?`検索名：${query}${translated.untranslated?'（一部は入力した名称のまま検索します）':''}`:'';
     this.cancelSearch();const serial=this.serial;this.select(null);this.results.replaceChildren();
     const key=query.toLocaleLowerCase();
@@ -137,6 +139,7 @@ class SavedPlaces {
     const controller=new AbortController();this.request=controller;const timeout=setTimeout(()=>controller.abort(),15000);
     try {
       const config=await this.config;if(serial!==this.serial)return;if(!config)throw Error('config');
+      if(MapServices.configured){const places=await MapServices.search(input,config);if(serial===this.serial){if(this.cache.size>=20)this.cache.delete(this.cache.keys().next().value);this.cache.set(key,places);this.renderResults(places);}return;}
       const url=new URL(config.endpoint);url.search=new URLSearchParams({q:query,lat:'12.923',lon:'100.89',limit:String(config.limit),lang:'en',bbox:config.bbox}).toString();
       const response=await fetch(url,{signal:controller.signal,credentials:'omit',referrerPolicy:'strict-origin-when-cross-origin'});
       if(!response.ok)throw Error(String(response.status));const data=await response.json();
@@ -153,15 +156,18 @@ class SavedPlaces {
   }
   renderResults(places) {
     document.querySelector('.dialog-saved-places').open=false;
-    this.message.textContent=places.length?`${places.length}件の候補があります。名称と住所を確認し、候補を選んでください。`:'候補が見つかりませんでした。ホテルの英語名、支店名、住所などで検索してください。';
+    this.message.textContent=places.length?`${places.length}件の候補があります。名称と住所を確認し、候補を選んでください。`:'候補が見つかりませんでした。支店名や地域名を加えて検索してください。';
     this.results.replaceChildren();
+    if(MapServices.active)MapServices.attribution(this.results.parentElement,places);
     for(const place of places) {
       const item=this.el('li'),choose=this.action('',()=>this.select(place));choose.className='hotel-result';choose.dataset.placeId=place.id;
       choose.append(this.el('span',place.kind,'hotel-kind'),this.el('strong',place.name),this.el('span',place.address||'住所情報なし。地図で位置を確認してください。'),this.el('span','地図で確認 →','hotel-result-action'));
       choose.setAttribute('aria-pressed','false');item.append(choose);this.results.append(item);
     }
   }
-  select(place) {
+  async select(place) {
+    const ticket=this.selectionTicket=(this.selectionTicket||0)+1;
+    if(place&&!MapServices.located(place)){try{place=await MapServices.resolve(place.id);if(ticket!==this.selectionTicket)return;}catch{this.message.textContent=MapServices.message();return;}}
     this.selected=place;if(this.previewMarker){this.previewMarker.remove();this.previewMarker=null;}
     document.querySelector('#hotel-selection').hidden=!place;this.saveButton.disabled=!place;
     if(!place)UI.set(this.saveButton,'pin','候補を選んでから保存','保存');
@@ -194,10 +200,24 @@ class SavedPlaces {
     UI.set(b,'route',added?'ルートに追加済み':'ルートに追加',added?'追加済み':'ルートへ');
     document.querySelector('#hotel-route-view').hidden=!routePlanner?.state.s.length;
   }
-  addToRoute(place) {
+  async addToRoute(place) {
+    if(!MapServices.located(place)){try{place=await MapServices.resolve(place.id);}catch{this.message.textContent=MapServices.message();return;}}
     if(!routePlanner)return;
     const result=routePlanner.add(place);this.message.textContent=result.message;
     document.querySelector('#hotel-storage-status').textContent=result.message;
     this.syncRouteButton();if(!this.dialog.open)notify(result.message);
   }
+  async restorePlaces() {
+    let failed=false;
+    await Promise.all(this.saved.map(async original=>{
+      if(!MapServices.isGoogle(original.id))return;
+      try {const p=await MapServices.resolve(original.id);const i=this.saved.indexOf(original);if(i>=0)this.saved[i]=p;}
+      catch {failed=true;}
+    }));
+    for(const target of this.maps.keys())this.draw(target);this.renderSaved();
+    const host=document.querySelector('#hotel-storage-status');
+    if(failed){host.textContent='保存した場所の一部を読み込めませんでした。';const b=this.action('再読み込み',()=>{b.disabled=true;this.restorePlaces();});host.append(b);}
+    else if(this.saved.length)host.textContent='保存した場所を読み込みました。';
+  }
+
 }
