@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123b43">
+  <meta name="description" content="パタヤ13地域を地図で探す旅のガイド。地名を選んで、街の特徴や見どころ、歩き方を詳しく読む。">
+  <title>PATTAYA AREA GUIDE｜地図で探すパタヤ13地域</title>
+  <link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="../styles.css?v=21">
+</head>
+<body>
+  <a class="skip-link" href="#search">地域検索へ進む</a>
+  <header class="topbar"><a class="brand" href="#top">PATTAYA <span>AREA GUIDE</span></a><nav aria-label="メインナビゲーション"><a href="#explore">地図で探す</a><a href="#originals">公式情報</a><a href="#transit">移動のヒント</a><button id="header-memo" type="button">✎ メモ</button><button id="header-saved" type="button">☆ お気に入り地域 <span id="saved-count">0</span></button></nav></header>
+  <main id="top">
+    <section id="explore" class="section-wrap explore">
+      <div class="intro"><div><p class="eyebrow">PATTAYA · 13の街をめぐる</p><h1>地図から、パタヤの街へ。</h1></div><p>地名をタップして、見どころをチェック。<br>宿泊先や行きたい場所も地図に保存できます。</p></div>
+      <nav class="travel-nav" aria-label="旅の操作">
+        <button id="nav-map" type="button" aria-label="地図へ移動"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2Zm6-2v16m6-14v16"/></svg><span>地図</span></button>
+        <button id="nav-areas" type="button" aria-label="地域の一覧へ移動"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></svg><span>地域一覧</span></button>
+        <button id="nav-places" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>保存した場所</span></button>
+        <button id="nav-route" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 5h9a4 4 0 0 1 0 8H8a3 3 0 0 0 0 6h9"/></svg><span>ルート <b id="route-count">0</b></span></button>
+        <button id="nav-memo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4H4v16h16v-8M10 14l1-4 8-8 3 3-8 8Z"/></svg><span>旅メモ</span></button>
+      </nav>
+      <div id="explorer" class="explorer">
+        <div id="map-panel" class="map-panel">
+          <div class="map-toolbar"><div class="map-presets" role="group" aria-label="地図の範囲"><button id="map-all" type="button">パタヤ全体</button><button id="map-center" type="button">中心部を拡大</button><button id="map-results" type="button">検索結果に合わせる</button></div><span class="map-north">N ↑</span></div>
+          <div class="map-stage"><div id="map" aria-label="パタヤ13地域の地図。地名や番号を選ぶと詳細が開きます"><p class="route-hint">パタヤの地図を読み込み中…</p></div><div class="location-tools"><button id="recenter-location" class="location-icon" type="button" aria-label="現在地を取得" title="現在地を取得"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button></div></div>
+          <div id="location-status" class="location-status" hidden><p id="location-message" role="status"></p><p id="location-coordinates" hidden></p></div>
+          <p id="map-error" class="map-error" role="status" hidden>背景地図を読み込めません。地名や一覧から詳細を開くか、<a href="#originals">公式情報</a>をご利用ください。</p>
+          <div class="map-caption"><span>地名をタップ → 街の詳しい説明</span><span><i class="legend-dot" aria-hidden="true"></i> 現在地　 <i class="legend-place" aria-hidden="true">★</i> 保存した場所（Googleマップで開く）</span></div>
+          <section class="hotel-panel" aria-labelledby="saved-hotels-title"><div class="hotel-panel-heading"><h2 id="saved-hotels-title">保存した場所 <span id="hotel-count">0 / 5件</span></h2><button id="open-hotels" class="outline-button" type="button" disabled>＋ 場所を追加</button></div><div id="hotel-focus-controls"></div><ul id="saved-hotels"></ul><p id="hotel-storage-status" role="status">保存した場所は紫の番号・名称ラベルで表示します。ピンやラベルを押すとGoogleマップで開きます。</p></section>
+        </div>
+        <div class="browse-panel">
+          <div class="search-controls"><div class="browse-heading"><h2>地域を探す</h2><span>全13地域</span></div><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><span class="sr-only">地域を検索</span><input id="search" type="search" placeholder="例：ジョムティエン、寺院、ビーチ" autocomplete="off"><button id="clear-search" type="button" aria-label="検索語を消す" hidden>×</button></label>
+            <div class="filter-row"><label class="category-label"><span>街の特徴</span><select id="category"><option value="all">すべて</option></select></label><button id="saved-only" class="outline-button" type="button" aria-pressed="false">☆ お気に入り地域</button></div><div id="themes" class="chips" role="group" aria-label="旅の目的"></div>
+            <div id="active-filters" class="active-filters" hidden><span id="filter-summary"></span><button id="clear-filters" type="button">すべて解除 ×</button></div><div class="results-toolbar"><p id="count" role="status">読み込み中…</p><div class="view-switch" role="group" aria-label="表示切り替え"><button id="view-map" type="button" aria-pressed="true">地図＋一覧</button><button id="view-list" type="button" aria-pressed="false">一覧</button></div></div></div>
+          <div class="listing"><div id="cards" class="cards"></div><div id="empty" class="empty" hidden><span aria-hidden="true">⌕</span><h3>一致する地域がありません</h3><p id="empty-message">検索語や条件を変えてみてください。</p><button id="reset-filters" class="solid-button" type="button">絞り込みを解除</button></div></div>
+          <p class="save-note">保存先はこのブラウザです。カードを押すと、全文と詳しいガイドが開きます。</p>
+          <p id="load-error" class="notice" hidden>地域を読み込めませんでした。再読み込みするか、ページを再読み込みしてください。</p>
+        </div>
+      </div>
+      <noscript><p class="notice">地域検索にはJavaScriptを使用します。ページを再読み込みしてください。</p></noscript>
+    </section>
+    <section id="originals" class="source-section"><div class="section-wrap"><div class="section-heading"><h2>公式情報</h2></div><p>営業時間・チケット・船の運航は出発前に確認してください。</p><p><a href="https://www.thailandtravel.or.jp/areainfo/pattaya/" target="_blank" rel="noopener">タイ国政府観光庁：パタヤ</a> · <a href="https://sanctuaryoftruthmuseum.com/visit-us/" target="_blank" rel="noopener">サンクチュアリー・オブ・トゥルース</a> · <a href="https://www.nongnoochpattaya.com/en/sky-garden" target="_blank" rel="noopener">ノンヌット</a></p></div></section>
+    <section id="transit" class="section-wrap transit-section"><div class="section-heading"><h2>移動のヒント</h2></div><p>市街地は徒歩区間と車移動を組み合わせ、南郊は帰りの交通も確認しましょう。ラン島への渡航は船です。道路ルートに船の時刻・待ち時間は含まれません。</p><div id="routes" class="routes"></div><p id="routes-error" hidden>移動のヒントを読み込めませんでした。再読み込みしてください。</p></section>
+    <section id="about" class="about"><div class="section-wrap about-grid"><div><p class="eyebrow">BEFORE YOU GO</p><h2>旅の前に</h2></div><div><p>地域名は観光・生活圏の通称を含み、行政区と一対一では対応しません。目的の施設への経路は、施設名で検索すると確認しやすくなります。</p><p>営業時間・イベント・交通接続は出発前に公式情報をご確認ください。現在地を使うときは、端末とブラウザの位置情報を有効にしてください。</p></div></div></section>
+  </main>
+  <footer><a class="brand" href="#top">PATTAYA <span>AREA GUIDE</span></a><a href="../">バンコク版へ ↗</a><span>13の街から、あなただけのパタヤへ。</span><a href="#top">ページの先頭へ ↑</a></footer>
+  <dialog id="area-dialog" class="area-dialog" aria-labelledby="detail-title"><div class="dialog-top"><span>地域の詳細</span><button id="close-detail" class="close-button" type="button" aria-label="地域の詳細を閉じる" autofocus>閉じる ×</button></div><div id="detail-content"></div></dialog>
+
+  <dialog id="memo-dialog" class="memo-dialog" aria-labelledby="memo-title"><div class="dialog-top"><h2 id="memo-title">自分の旅メモ</h2><button id="close-memo" class="close-button" type="button" aria-label="メモを閉じる">×</button></div><div class="memo-body"><p>全体画面・地域の詳細画面で共通のメモです。</p><label for="memo-text">メモを書く</label><textarea id="memo-text" rows="10" placeholder="行きたい場所、食べたいもの、旅の予定など…" aria-describedby="memo-storage memo-capacity"></textarea><p id="memo-capacity"></p><div class="memo-actions"><button id="save-memo" class="solid-button" type="button">保存</button><button id="clear-memo" class="outline-button" type="button">入力を空にする</button></div><p id="memo-status" role="status" aria-live="polite"></p><p id="memo-storage" class="memo-hint">このブラウザのCookieに保存します。保存期間は最長1年です。Cookieを削除するとメモも消え、別の端末には引き継がれません。容量の目安は日本語で約800文字です。</p><p class="memo-hint">閉じるだけでは保存されません。空にして「保存」を押すと、保存済みのメモを削除できます。</p></div></dialog>
+  <dialog id="hotels-dialog" class="hotels-dialog" aria-labelledby="hotels-title"><div class="dialog-top"><h2 id="hotels-title">保存した場所・場所を追加</h2><button id="close-hotels" class="close-button" type="button" aria-label="ホテル検索を閉じる">×</button></div><div class="hotels-body"><p>パタヤと周辺の宿泊先・行きたい場所を探せます。同名の施設は、住所と地図を確認して選んでください。</p><ol class="place-steps" aria-label="場所を保存する手順"><li>名前で検索</li><li>候補を選ぶ</li><li>地図に保存</li></ol><form id="hotel-form"><label for="hotel-query">ホテル名・施設名・住所</label><div class="hotel-search-row"><input id="hotel-query" type="search" maxlength="150" placeholder="例：ヒルトン・パタヤ" autocomplete="off" required><button id="hotel-submit" class="solid-button" type="submit">検索</button></div></form><p class="hotel-hint">日本語名・英語名で検索できます。主なホテル名・エリア名は表記を補って検索します。検索語は検索サービスへ送信されます。</p><p id="hotel-search-name" class="hotel-hint"></p><p id="hotel-message" role="status">検索結果から候補を選ぶと、地図で位置を確認できます。</p><details class="dialog-saved-places"><summary>保存した場所を表示・削除</summary><ul id="dialog-saved-hotels"></ul></details><ul id="hotel-results"></ul><section id="hotel-selection" hidden><h3 id="hotel-selected-name"></h3><p id="hotel-selected-address"></p><p id="hotel-selected-coordinates"></p></section><div id="hotel-preview" aria-label="選択したホテル・場所の確認地図"></div><p id="hotel-preview-error" class="notice" hidden>背景地図を読み込めません。住所と座標を確認するか、時間をおいて開き直してください。</p><button id="hotel-route-add" class="route-add-button" type="button" disabled>＋ ルートに追加</button><button id="hotel-route-view" class="outline-button" type="button" hidden>ルートを編集 →</button><button id="hotel-save" class="solid-button" type="button" disabled>候補を選んでください</button><p class="hotel-hint">選んだ場所はCookieに最長1年、最大5件（保存容量内）まで保存します。同じブラウザで再表示でき、Cookieを削除すると消えます。検索データに未登録の施設は表示されない場合があります。</p><p class="hotel-attribution">検索：<a href="https://github.com/komoot/photon" target="_blank" rel="noopener noreferrer">Photon</a> · 地点データ：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></p></div></dialog>
+
+  <dialog id="route-dialog" class="route-dialog" aria-labelledby="route-title">
+    <div class="dialog-top"><h2 id="route-title">自分の観光ルート</h2><button id="close-route" type="button" class="route-close" aria-label="ルートを閉じる">閉じる ×</button><div class="route-jumps"><button id="route-view-list" type="button">順番を編集</button><button id="route-view-map" type="button">地図・経路を見る</button></div></div>
+    <div class="route-layout">
+      <section class="route-editor" aria-label="立ち寄る順番">
+        <label class="route-name-label" for="route-name">ルート名</label><input id="route-name" maxlength="40" placeholder="例：旧市街と川沿いの一日" autocomplete="off">
+        <div class="route-save-state"><p id="route-save-status" role="status"></p><button id="route-save-retry" type="button" hidden>保存を再試行</button></div>
+        <div class="route-add-actions"><button id="route-search" type="button" class="solid-button">＋ 施設を検索して追加</button><button id="route-use-saved" type="button" class="outline-button">保存した場所から</button></div>
+        <div class="route-list-heading"><h3>立ち寄る順番 <span id="route-stop-count">0 / 10</span></h3><button id="route-reverse" type="button">逆順にする</button></div>
+        <p id="route-reorder-hint" class="route-hint">⠿ をドラッグして並べ替え。↑ ↓ ボタンでも移動できます。</p>
+        <ol id="route-stops" aria-describedby="route-reorder-hint"></ol>
+        <div id="route-empty" class="route-empty"><strong>行きたい場所から、旅を組み立てよう。</strong><p>施設を検索して追加するか、地域の詳細にある「ルートへ」から立ち寄り先を選んでください。</p></div>
+        <div class="route-list-footer"><button id="route-undo" type="button" hidden>削除を元に戻す</button><button id="route-clear" type="button">すべて削除</button></div>
+      </section>
+      <section class="route-map-panel" aria-label="ルートの地図">
+        <div class="route-map-heading"><h3>地図でルートを確認</h3><button id="route-fit" type="button">全地点を見る</button></div>
+        <div id="route-map" aria-label="立ち寄り先と観光ルートの地図"></div>
+        <p id="route-tile-error" class="notice" hidden>背景地図を読み込めません。立ち寄り先の編集とGoogleマップへのリンクは利用できます。</p>
+        <div class="route-mode-row"><label for="route-mode">移動方法</label><select id="route-mode"><option value="walking">徒歩</option><option value="driving">車・タクシー</option></select><button id="route-calculate" type="button" class="solid-button">ルートを検索</button></div>
+        <p id="route-status" class="route-status" role="status">2か所以上追加すると、道路に沿ったルートを検索できます。</p>
+        <ol id="route-legs" class="route-legs"></ol>
+        <div id="route-google-links" class="route-google-links"></div><p id="route-google-note" class="route-hint" hidden>スマホでも経由地が抜けないよう、5地点までの区間に分けています。前の区間の終点から次の区間を開いてください。</p>
+        <p class="route-hint">ラン島への船の移動は別に計画してください。運航・時刻は経路検索に含まれません。移動時間は目安です。見学・休憩時間や渋滞は含みません。Googleマップでは同じ順番で経路を再検索します。</p>
+        <details class="route-about"><summary>保存・経路検索について</summary><p>1つのルートに最大10地点。変更はこのブラウザのCookieに最長1年保存します。別の端末には引き継がれません。容量を超えた場合は保存状態をお知らせします。</p><p>「ルートを検索」を押すと、立ち寄り先の座標を経路検索サービスに送信します。名前やメモは送信しません。</p><p>経路：<a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener noreferrer">FOSSGIS / OSRM</a> · 地図：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener noreferrer">地図の誤りを報告</a></p></details>
+      </section>
+    </div>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="../vendor/leaflet/leaflet.js" defer></script><script src="compact-ui.js?v=19" defer></script><script src="details.js?v=4" defer></script><script src="visit-tips.js?v=4" defer></script><script src="area-guides.js?v=8" defer></script><script src="location.js?v=19" defer></script><script src="memo.js?v=10" defer></script><script src="place-names.js?v=17" defer></script><script src="hotels.js?v=20" defer></script><script src="route-share.js?v=21" defer></script><script src="route-planner.js?v=21" defer></script><script src="facility-options.js?v=20" defer></script><script src="facility-compare.js?v=20" defer></script><script src="app.js?v=20" defer></script><script src="voice-input.js?v=18" defer></script>
+</body>
+</html>

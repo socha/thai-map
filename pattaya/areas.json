@@ -1,0 +1,166 @@
+[
+  {
+    "id": 1,
+    "name": "セントラル・パタヤ",
+    "category": "商業",
+    "lat": 12.934,
+    "lng": 100.883,
+    "summary": "海辺の散策と買い物を一度に。セントラル・パタヤを目印に歩く中心街。",
+    "guide": "セントラル・パタヤ、パタヤ・ビーチ、ヒルトン・パタヤを候補に、位置を確認して予定に組み込めます。",
+    "sources": [
+      "https://www.centralpattana.co.th/en/our-business/shopping-center/356/central-pattaya",
+      "https://www.thailandtravel.or.jp/areainfo/pattaya/"
+    ]
+  },
+  {
+    "id": 2,
+    "name": "ノース・パタヤ",
+    "category": "商業",
+    "lat": 12.949,
+    "lng": 100.889,
+    "summary": "ターミナル21と屋内アート。買い物や雨の日の候補を探せる北側の街。",
+    "guide": "ターミナル21・パタヤ、アート・イン・パラダイスを候補に、位置を確認して予定に組み込めます。",
+    "sources": [
+      "https://www.terminal21.co.th/pattaya/",
+      "https://www.thailandtravel.or.jp/family-graduation-trip-vol3/"
+    ]
+  },
+  {
+    "id": 3,
+    "name": "ウォンアマット",
+    "category": "観光",
+    "lat": 12.963,
+    "lng": 100.883,
+    "summary": "北側の海岸とリゾート。ビーチを眺めながらゆっくり過ごす地域。",
+    "guide": "ウォンアマット・ビーチ、センタラ・グランド・ミラージュを候補に、位置を確認して予定に組み込めます。",
+    "sources": [
+      "https://www.centarahotelsresorts.com/centaragrand/cmbr"
+    ]
+  },
+  {
+    "id": 4,
+    "name": "ナクルア",
+    "category": "歴史",
+    "lat": 12.973,
+    "lng": 100.898,
+    "summary": "木彫建築サンクチュアリー・オブ・トゥルースを訪ねる北部エリア。",
+    "guide": "サンクチュアリー・オブ・トゥルース、ナクルア通りを候補に、位置を確認して予定に組み込めます。",
+    "sources": [
+      "https://sanctuaryoftruthmuseum.com/visit-us/"
+    ]
+  },
+  {
+    "id": 5,
+    "name": "サウス・パタヤ／バリハイ",
+    "category": "交通",
+    "lat": 12.924,
+    "lng": 100.873,
+    "summary": "港と南側の繁華街。ラン島への出発地点を確認するエリア。",
+    "guide": "バリハイ桟橋、ウォーキングストリートを候補に、位置を確認して予定に組み込めます。",
+    "sources": [
+      "https://www.thailandtravel.or.jp/areainfo/pattaya/",
+      "https://www.thailandtravel.or.jp/visitingkohlan/"
+    ]
+  },
+  {
+    "id": 6,
+    "name": "プラタムナックの丘",
+    "category": "歴史",
+    "lat": 12.913,
+    "lng": 100.868,
+    "summary": "展望と寺院。パタヤ湾を高い場所から眺める丘の地域。",
+    "guide": "パタヤ・ビューポイント、ワット・プラヤイを候補に、位置を確認して予定に組み込めます。",
+    "sources": [
+      "https://www.thailandtravel.or.jp/wat-phra-yai-pattaya/",
+      "https://www.thailandtravel.or.jp/family-graduation-trip-vol3/"
+    ]
+  },
+  {
+    "id": 7,
+    "name": "ジョムティエン",
+    "category": "観光",
+    "lat": 12.891,
+    "lng": 100.875,
+    "summary": "長い海岸沿いで散策と食事。滞在拠点にもなる南側のビーチ。",
+    "guide": "ジョムティエン・ビーチ、ジョムティエン・ビーチロードを候補に、位置を確認して予定に組み込めます。",
+    "sources": [
+      "https://www.tourismthailand.org/Attraction/jomtien-beach"
+    ]
+  },
+  {
+    "id": 8,
+    "name": "ナージョムティエン",
+    "category": "観光",
+    "lat": 12.838,
+    "lng": 100.909,
+    "summary": "海辺のホテルを軸に滞在。南側の庭園やバンサレーへ足を延ばす拠点。",
+    "guide": "ナージョムティエン・ビーチ、ザ・スタンダード・パタヤ・ナージョムティエンを候補に、位置を確認して予定に組み込めます。",
+    "sources": [
+      "https://www.thailandtravel.or.jp/areainfo/pattaya/",
+      "https://www.standardhotels.com/pattaya/properties/pattaya"
+    ]
+  },
+  {
+    "id": 9,
+    "name": "ノンヌット周辺",
+    "category": "郊外",
+    "lat": 12.767,
+    "lng": 100.934,
+    "summary": "植物と庭園をじっくり見る南郊の目的地。園内で過ごす時間を確保。",
+    "guide": "ノンヌット・トロピカル・ガーデン、スカイ・ガーデン（ノンヌット）を候補に、位置を確認して予定に組み込めます。",
+    "sources": [
+      "https://www.nongnoochpattaya.com/en/sky-garden",
+      "https://www.nongnoochpattaya.com/en/Botanical%20garden"
+    ]
+  },
+  {
+    "id": 10,
+    "name": "カオシーチャン",
+    "category": "歴史",
+    "lat": 12.764,
+    "lng": 100.956,
+    "summary": "岩壁の大仏画を眺める南郊。庭園方面と組み合わせる立ち寄り先。",
+    "guide": "カオシーチャン大仏壁画を候補に、位置を確認して予定に組み込めます。",
+    "sources": [
+      "https://www.thailandtravel.or.jp/family-graduation-trip-vol3/"
+    ]
+  },
+  {
+    "id": 11,
+    "name": "バンサレー",
+    "category": "郊外",
+    "lat": 12.763,
+    "lng": 100.893,
+    "summary": "海岸と港の風景。市街地から離れて海辺の食事や散策を楽しむ。",
+    "guide": "バンサレー・ビーチ、バンサレー桟橋を候補に、位置を確認して予定に組み込めます。",
+    "sources": [
+      "https://www.thailandtravel.or.jp/bang-saray-pier/"
+    ]
+  },
+  {
+    "id": 12,
+    "name": "ラン島・港側",
+    "category": "交通",
+    "lat": 12.921,
+    "lng": 100.788,
+    "summary": "島への到着と帰りの船を確認。海岸へ向かう前の拠点。",
+    "guide": "ナーバーン桟橋、ラン島を候補に、位置を確認して予定に組み込めます。",
+    "sources": [
+      "https://www.thailandtravel.or.jp/visitingkohlan/",
+      "https://www.tourismthailand.my/ematerials/pdf/Pattaya.pdf"
+    ]
+  },
+  {
+    "id": 13,
+    "name": "ラン島・ビーチ側",
+    "category": "観光",
+    "lat": 12.917,
+    "lng": 100.773,
+    "summary": "ターウェンなど島の砂浜へ。海岸ごとの過ごし方を選ぶ。",
+    "guide": "ターウェン・ビーチ、ティエン・ビーチ、サメー・ビーチを候補に、位置を確認して予定に組み込めます。",
+    "sources": [
+      "https://www.thailandtravel.or.jp/visitingkohlan/",
+      "https://www.pattayathailand.org/post/koh-larn-guide"
+    ]
+  }
+]

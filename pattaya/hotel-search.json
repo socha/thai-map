@@ -1,0 +1,5 @@
+{
+  "endpoint": "https://photon.komoot.io/api/",
+  "bbox": "100.68,12.60,101.10,13.12",
+  "limit": 8
+}
