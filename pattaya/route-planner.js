@@ -3,7 +3,7 @@
 class RoutePlanner {
   constructor(primaryMap, tiles) {
     this.primaryMap=primaryMap;this.tiles=tiles;this.maps=new Map();this.preview=null;
-    this.state={v:1,n:'パタヤの観光ルート',m:'walking',s:[]};this.undo=null;
+    this.state={v:1,n:'パタヤ・近郊のルート',m:'driving',s:[]};this.undo=null;
     this.result=null;this.request=null;this.serial=0;this.lastRequest=0;this.cache=new Map();this.drag=null;
     this.cookieName='pattaya_trip_route_v1';this.cookiePath=new URL('.',location.href).pathname;this.dirty=false;
     this.dialog=document.querySelector('#route-dialog');this.list=document.querySelector('#route-stops');

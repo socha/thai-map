@@ -162,5 +162,63 @@
       "https://www.thailandtravel.or.jp/visitingkohlan/",
       "https://www.pattayathailand.org/post/koh-larn-guide"
     ]
+  },
+  {
+    "id": 14,
+    "name": "マープラチャン湖周辺",
+    "category": "郊外",
+    "lat": 12.941,
+    "lng": 100.978,
+    "summary": "東側の湖とカフェ。海辺とは違う景色を楽しむ、バイクでの近郊巡り。",
+    "searchCity": "パタヤ",
+    "guide": "マープラチャン貯水池、カフェ・イージーライダー（マープラチャン）、マープラチャン・テラス・カフェ＆ビストロを候補に、走る区間と降りて過ごす区間を分けて計画できます。",
+    "sources": [
+      "https://www.pattayamail.com/news/pattayas-new-fitness-landmark-takes-shape-at-mabprachan-reservoir-558525",
+      "https://www.cafeeasyrider.com/",
+      "https://smartdastaapp.dasta.or.th/place/358?lang=en"
+    ]
+  },
+  {
+    "id": 15,
+    "name": "バーンアンプー",
+    "category": "郊外",
+    "lat": 12.817,
+    "lng": 100.916,
+    "summary": "南側の海岸と地元の海鮮店。ナージョムティエンとバンサレーの間で一息。",
+    "searchCity": "ナージョムティエン",
+    "guide": "バーンアンプー・ビーチ、プリーチャー・シーフード（バーンアンプー）を候補に、走る区間と降りて過ごす区間を分けて計画できます。",
+    "sources": [
+      "https://www.thailandtourismdirectory.go.th/en/attraction/2331",
+      "https://www.thailandtourismdirectory.go.th/th/restaurants/84285"
+    ]
+  },
+  {
+    "id": 16,
+    "name": "サタヒップ",
+    "category": "郊外",
+    "lat": 12.666,
+    "lng": 100.902,
+    "summary": "南へ足を延ばす日。町の寺院、個人経営のバイカーズカフェ、カフェ休憩。",
+    "searchCity": "サタヒップ",
+    "guide": "ワット・サタヒップ、ザ・バイカーズ・カフェ・タイランド、サマー・ステイ・カフェ（サタヒップ）を候補に、走る区間と降りて過ごす区間を分けて計画できます。",
+    "sources": [
+      "https://www.tourismthailand.org/Attraction/wat-sattahip-wat-luang-pho-ei",
+      "https://bikers-cafe.com/about-us",
+      "https://www.summerstaysattahip.com/cafe"
+    ]
+  },
+  {
+    "id": 17,
+    "name": "シラチャ",
+    "category": "郊外",
+    "lat": 13.166,
+    "lng": 100.931,
+    "summary": "北側の海辺の町へ。コーロイと海鮮店を組み合わせる近郊の一日。",
+    "searchCity": "シラチャ",
+    "guide": "コーロイ（シラチャ）、ムームアロイ（シラチャ店）を候補に、走る区間と降りて過ごす区間を分けて計画できます。",
+    "sources": [
+      "https://www.thailandtourismdirectory.go.th/en/attraction/1704",
+      "https://www.openrice.com/en/chonburi/r-mum-aroi-si-racha-thai-food-general-seafood-r15983"
+    ]
   }
 ]

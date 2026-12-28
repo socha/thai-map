@@ -73,11 +73,11 @@ const UI=(()=>{
   fold([q('.route-name-label'),q('#route-name')],'ルート名を変更','route-name-fold');
   q('#route-reorder-hint').textContent='⠿ をドラッグして順番を変更';
   for(const hint of [...q('.route-map-panel').children].filter(e=>e.matches('p.route-hint:not(#route-google-note)')))q('.route-about').append(hint);
-  q('.intro .eyebrow').textContent='PATTAYA';q('.intro h1').textContent='パタヤをめぐる';q('.intro>p').remove();
+  q('.intro .eyebrow').textContent='PATTAYA';q('.intro h1').textContent='パタヤと近郊をめぐる';q('.intro>p').remove();
   q('.map-caption').replaceChildren();
   const legend=document.createElement('span');legend.className='compact-legend';legend.innerHTML='<i class="legend-dot" aria-hidden="true"></i> 現在地 <i class="legend-place" aria-hidden="true">★</i> 保存 <i class="legend-route" aria-hidden="true">1</i> ルート';q('.map-caption').append(legend);
   const staticIcons={
-    'map-all':['expand','パタヤ全体を表示'],'map-center':['zoom','パタヤ中心部を拡大'],'map-results':['filter','検索結果に地図を合わせる'],
+    'map-all':['expand','シラチャ・湖・サタヒップを含む全域'],'map-center':['zoom','パタヤ中心部を拡大'],'map-results':['filter','検索結果に地図を合わせる'],
     'view-map':['map','地図と一覧を表示'],'view-list':['list','一覧を表示'],
     'saved-only':['star','お気に入りの地域に絞る'],'header-memo':['pen','旅メモを開く'],
     'open-hotels':['plus','施設を検索して保存'],'hotel-submit':['search','施設を検索'],

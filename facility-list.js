@@ -28,7 +28,7 @@ function facilityReadingCard({name,description,area,index,guide,city}) {
   if(routePlanner){
     const add=button('','facility-add-route',()=>routePlanner.findPlace(select.value));
     UI.set(add,'plus','選択した施設の位置を確認してルートに追加','ルート');tools.append(add);
-    tools.append(facilityCompare.choice({key:area.id+':'+index,name,area:area.name,sentences,walk:guide.walk.split('。')[0]+'。',choices}));
+    tools.append(facilityCompare.choice({key:area.id+':'+index,name,city,area:area.name,sentences,walk:guide.walk.split('。')[0]+'。',choices}));
   }
   card.append(tools);return card;
 }

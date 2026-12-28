@@ -56,3 +56,28 @@
 - 歩き方と訪問時のヒントを一文ずつ箇条書きにした。元の文章は削除していない。
 - 複数施設を含む見出しは、施設・駅・通りごとの選択肢に分離。名称内の中黒は保持し、選んだ場所に合わせて地図リンクを更新する。
 - 比較候補はページ内の一時状態。保存したい旅程は既存のCookie保存ルートへ入れる。名称・説明だけから営業時間、価格、評価、移動時間を補ってはいない。
+
+
+## v24: Local shops and wider Pattaya coverage (2026-12-28)
+
+Added 6 Bangkok restaurants and 7 Pattaya-area restaurants/cafes, including
+independent and family-run businesses. Ownership is attributed only where
+supported; the list also contains regional multi-location restaurants.
+Source links are recorded in each area guide. No fixed hours or prices added.
+
+Pattaya now has 17 areas and 46 facility entries. New areas: Mabprachan Lake,
+Ban Amphur, Sattahip and Si Racha. Initial map fits all areas; GPS does not
+move it automatically. Photon bbox: 100.68,12.55,101.15,13.25. Japanese aliases
+and branch-specific search names accompany all added facilities. Outlying
+areas use searchCity in Google search/maps and comparison links.
+
+Day-trip suggestions group east, south and north destinations for motorcycle
+travel. Routing remains OSRM walking/driving, with a visible limitation note:
+motorcycle access restrictions are not represented. New Pattaya itineraries
+default to driving; existing saved travel modes are preserved. No storage
+schema or cookie path changed. Favorites accept all 17 area IDs.
+
+Validation: 69 area dialogs, full facility copy, Google buttons/new tabs,
+selected map/route targets, responsive widths 320-1440, initial map extent
+with remote GPS, Japanese search bbox, saved favorites including ID 17,
+preserved walking cookie, boat guard, and cross-edition storage isolation.

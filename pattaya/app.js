@@ -5,7 +5,7 @@ const params = new URLSearchParams(location.search);
 const THEMES = [
   ['all','すべて',null], ['history','寺院・歴史',/寺院|寺|歴史|宮殿|王宮/],
   ['food','食・市場',/料理|飲食|食堂|市場|屋台|海鮮/], ['shopping','買い物',/モール|買い物|百貨店|雑貨|卸売/],
-  ['cafe','カフェ',/カフェ|ベーカリー/], ['nature','海・自然',/ビーチ|海岸|島|庭園|植物|公園/],
+  ['cafe','カフェ',/カフェ|ベーカリー/], ['nature','海・自然',/ビーチ|海岸|島|庭園|植物|公園|湖|貯水池/],
   ['transport','交通',/桟橋|港|船|乗車|交通/]
 ];
 const COLORS = {歴史:'#946044',観光:'#a64d7d',商業:'#a46712',業務:'#3f65a1',住宅:'#397859',交通:'#087d85',産業:'#776583',郊外:'#758734'};
@@ -18,7 +18,7 @@ const markers=new Map();
 let saved=new Set();
 try {
   const data=JSON.parse(localStorage.getItem('pattaya-saved-areas') || '[]');
-  if(Array.isArray(data)) saved=new Set(data.filter(n=>Number.isInteger(n) && n>=1 && n<=13));
+  if(Array.isArray(data)) saved=new Set(data.filter(n=>Number.isInteger(n) && n>=1 && n<=17));
 } catch { /* Saving remains available for this visit if storage is disabled. */ }
 
 function make(tag,className='',value='') {
@@ -38,7 +38,8 @@ function linkedText(value) {
   if(!termPattern) return document.createTextNode(value);
   let position=0;termPattern.lastIndex=0;
   for(const match of value.matchAll(termPattern)) {
-    const place=link(match[0],`https://www.google.com/search?q=${encodeURIComponent('パタヤ '+match[0])}`,'place-link');
+    const city=areas.find(a=>a.id===selectedId)?.searchCity||'パタヤ';
+    const place=link(match[0],`https://www.google.com/search?q=${encodeURIComponent(city+' '+match[0])}`,'place-link');
     place.setAttribute('aria-label',`${match[0]}をGoogleで検索（新しいタブ）`);
     fragment.append(document.createTextNode(value.slice(position,match.index)),place);
     position=match.index+match[0].length;
@@ -93,7 +94,7 @@ function render() {
     card.append(open,saveButton(area));fragment.append(card);
   }
   $('#cards').replaceChildren(fragment);
-  $('#count').replaceChildren(make('strong','',String(shown.length)),document.createTextNode(' / 13 地域'));
+  $('#count').replaceChildren(make('strong','',String(shown.length)),document.createTextNode(` / ${areas.length} 地域`));
   $('#empty').hidden=shown.length!==0;
   $('#empty-message').textContent=savedOnly&&saved.size===0?'カードの☆を押して、気になる地域を保存してください。':'検索語や条件を変えてみてください。';
   $('#clear-search').hidden=!$('#search').value;$('#saved-only').setAttribute('aria-pressed',String(savedOnly));$('#saved-count').textContent=saved.size;$('#category').value=category;
@@ -147,7 +148,7 @@ function initMap() {
     const marker=L.marker([a.lat,a.lng],{icon:icon(a),title:`${a.name}の詳細を開く`,alt:`${a.name}の詳細を開く`,keyboard:true,riseOnHover:true});
     marker.on('click',()=>openArea(a,'map'));marker.on('add',()=>marker.getElement()?.setAttribute('aria-label',`${a.name}の詳細を開く`));markers.set(a.id,marker);
   }
-  map.on('zoomend moveend resize',layoutMapLabels);map.setView([12.923,100.89],12);
+  map.on('zoomend moveend resize',layoutMapLabels);map.fitBounds(allBounds(),{padding:[35,35]});
   $('#map-all').addEventListener('click',()=>map.fitBounds(allBounds(),{padding:[35,35]}));
   $('#map-center').addEventListener('click',()=>map.setView([12.923,100.89],13));$('#map-results').addEventListener('click',fitResults);
   new ResizeObserver(()=>{map.invalidateSize();layoutMapLabels();}).observe($('#map'));
@@ -166,7 +167,7 @@ function openArea(area,origin='link') {
   const hero=make('div','detail-hero'),kicker=make('div','detail-kicker');kicker.append(make('span','number',String(area.id).padStart(2,'0')),make('span','badge',area.category));
   const title=make('h2','',area.name);title.id='detail-title';const actions=make('div','detail-actions');
   $('#area-dialog .dialog-top>span').textContent=area.name;
-  actions.append(saveButton(area,true),button('✎ メモ','detail-memo',()=>personalMemo.open()),button('リンクをコピー','',()=>copyAreaLink(area)),link('Google マップで地域を検索 ↗',`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('パタヤ '+area.name)}`));
+  actions.append(saveButton(area,true),button('✎ メモ','detail-memo',()=>personalMemo.open()),button('リンクをコピー','',()=>copyAreaLink(area)),link('Google マップで地域を検索 ↗',`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((area.searchCity||'パタヤ')+' '+area.name)}`));
   hero.append(kicker,title,actions);
   if(savedPlaces) actions.append(button('ホテル・保存した場所','',()=>savedPlaces.open()));
   if(routePlanner)actions.append(button('ルートを編集','detail-route',()=>routePlanner.open()));
@@ -178,7 +179,7 @@ function openArea(area,origin='link') {
   const facilitySearch=make('input');facilitySearch.type='search';facilitySearch.className='facility-filter';facilitySearch.placeholder='この地域の施設を絞り込む';facilitySearch.setAttribute('aria-label',area.name+'の施設・見どころを絞り込む');highlights.append(facilitySearch);
   const facilityEmpty=make('p','facility-empty','一致する施設がありません。検索語を変えてください。');facilityEmpty.hidden=true;
   for(const [highlightIndex,[name,description]] of guide.highlights.entries()) {
-    highlights.append(facilityReadingCard({name,description,area,index:highlightIndex,guide,city:'パタヤ'}));
+    highlights.append(facilityReadingCard({name,description,area,index:highlightIndex,guide,city:area.searchCity||'パタヤ'}));
   }
   highlights.append(facilityEmpty);
   facilitySearch.addEventListener('input',()=>{const words=normalize(facilitySearch.value.trim()).split(/\s+/).filter(Boolean);let count=0;for(const card of highlights.querySelectorAll('.facility-card')){card.hidden=!words.every(w=>card.dataset.search.includes(w));if(!card.hidden)count++;}facilityEmpty.hidden=count>0;});
@@ -263,7 +264,7 @@ function openHash() {const match=location.hash.match(/^#area-(\d+)$/);if(match) 
 window.addEventListener('hashchange',openHash);
 async function init() {
   try {
-    const response=await fetch('areas.json?v=3');if(!response.ok) throw new Error('areas');areas=await response.json();
+    const response=await fetch('areas.json?v=24');if(!response.ok) throw new Error('areas');areas=await response.json();
     const terms=[...new Set([...PLACE_TERMS,...Object.values(AREA_GUIDES).flatMap(guide=>guide.terms||[]),...areas.map(a=>a.name)])].sort((a,b)=>b.length-a.length);
     termPattern=new RegExp(terms.map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
     const categories=[...new Set(areas.map(a=>a.category))];if(!categories.includes(category)) category='all';
@@ -275,9 +276,9 @@ async function init() {
     initMap();render();setViewMode(listOnly);openHash();
   } catch(error) {console.error(error);$('#load-error').hidden=false;$('#count').textContent='読み込みに失敗しました';}
   try {
-    const response=await fetch('source.json');if(!response.ok) throw new Error('source');const source=await response.json(),colors=['#668b35','#3c826c','#3566a3','#a54f4c'];
+    const response=await fetch('source.json?v=24');if(!response.ok) throw new Error('source');const source=await response.json(),colors=['#668b35','#3c826c','#3566a3','#a54f4c'];
     source.routes.forEach((route,index)=>{
-      const item=make('details','route');item.open=index===0;item.style.setProperty('--route-color',colors[index]);item.append(make('summary','',route.name));
+      const item=make('details','route');item.open=index===0;item.style.setProperty('--route-color',colors[index%colors.length]);item.append(make('summary','',route.name));
       const content=make('div','route-content'),list=make('ol','station-list');
       for(const station of route.stations) {const li=make('li'),area=areas.find(a=>a.name===station);li.append(area?button(station,'',()=>openArea(area,'link')):document.createTextNode(station));list.append(li);}
       content.append(list,make('p','route-note','立ち寄り先の組み合わせ例です。交通機関の路線・運行順ではありません。地域名から詳細を開けます。'));item.append(content);$('#routes').append(item);

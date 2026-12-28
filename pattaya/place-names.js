@@ -3,6 +3,7 @@
 // Search aliases only: results and coordinates always come from the live provider.
 // Do not replace unknown names or infer a hotel branch from a brand name.
 const JAPANESE_PLACE_NAMES = [
+["マープラチャン貯水池", "Mabprachan Reservoir"],["カフェイージーライダー（マープラチャン）", "Cafe Easy Rider Mabprachan"],["マープラチャンテラスカフェ＆ビストロ", "Mabprachan Terrace Cafe and Bistro"],["バーンアンプービーチ", "Ban Amphur Beach"],["プリーチャーシーフード（バーンアンプー）", "Preecha Seafood Ban Amphur"],["ワットサタヒップ", "Wat Sattahip"],["ザバイカーズカフェタイランド", "The Bikers Cafe Thailand Sattahip"],["サマーステイカフェ（サタヒップ）", "Summer Stay Cafe Sattahip"],["コーロイ（シラチャ）", "Koh Loi Si Racha"],["ムームアロイ（シラチャ店）", "Mum Aroi Si Racha"],["ルンサワイシーフード（ジョムティエン）", "Lung Sawai Seafood Jomtien"],["マープラチャン", "Mabprachan"],["バーンアンプー", "Ban Amphur"],["サタヒップ", "Sattahip"],["シラチャ", "Si Racha"],["シーラチャ", "Si Racha"],
 ["ドリフト（ヒルトンパタヤ）", "Drift Hilton Pattaya"],["エッジ（ヒルトンパタヤ）", "Edge Hilton Pattaya"],["ピア21（ターミナル21パタヤ）", "Pier 21 Terminal 21 Pattaya"],["アフターユー（ターミナル21パタヤ店）", "After You Terminal 21 Pattaya"],["ナラタイキュイジーヌ（ターミナル21パタヤ店）", "Nara Thai Cuisine Terminal 21 Pattaya"],["キャベジズ＆コンドームズ（パタヤ店）", "Cabbages and Condoms Pattaya"],["セレイア（ザスタンダードパタヤ）", "Sereia The Standard Pattaya Na Jomtien"],["エスメ（ザスタンダードパタヤ）", "Esme The Standard Pattaya Na Jomtien"],
   [
     "セントラル・パタヤ",
