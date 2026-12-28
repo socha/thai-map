@@ -2,6 +2,13 @@
 
 Public URL: https://socha.github.io/thai-map/pattaya/
 
+Content edition p2 (2026-12-28): all 13 areas expanded. Detail copy totals
+12,266 Japanese characters (mean 944 per area, range 863–1,099), compared with
+the Bangkok edition's mean of 712. The measure includes overview, destination
+names/descriptions, walking plan, visit tips and the additional-places paragraph;
+it excludes navigation, references and repeated card previews. The p1 total was
+6,352. The 27 destinations and their search aliases remain the same.
+
 Initial edition: 13 travel areas, 27 named destinations. The guide uses original
 Japanese descriptions with source links on each area detail. Area markers are
 representative locations, not entrance coordinates. Saved facilities always use
