@@ -3,6 +3,7 @@
 // Search aliases only: results and coordinates always come from the live provider.
 // Do not replace unknown names or infer a hotel branch from a brand name.
 const JAPANESE_PLACE_NAMES = [
+["ティップサマイ（マハチャイ通り店）", "Thipsamai Maha Chai Road"],["グレイハウンドカフェ（サイアムセンター店）", "Greyhound Cafe Siam Center"],["ファクトリーコーヒー（パヤタイ店）", "Factory Coffee Phaya Thai"],["ピア21（ターミナル21アソーク）", "Pier 21 Terminal 21 Asok"],["ロースト（エムクオーティエ店）", "Roast EmQuartier"],["ロースト（ザコモンズトンロー店）", "Roast theCOMMONS Thonglor"],["スークサイアム（アイコンサイアム）", "SOOKSIAM ICONSIAM"],["ジンジャーファームキッチン（アイコンサイアム店）", "Ginger Farm Kitchen ICONSIAM"],
   ['王宮','Grand Palace'],['ワットプラケオ','Wat Phra Kaew'],['サナームルアン','Sanam Luang'],['ミュージアムサイアム','Museum Siam'],
   ['ワットサケット','Wat Saket'],['ワットトライミット','Wat Traimit'],['ワットマンコン','Wat Mangkon'],['ワットパクナム','Wat Paknam'],
   ['ジムトンプソンの家','Jim Thompson House'],['ジムトンプソン','Jim Thompson'],['エラワン廟','Erawan Shrine'],

@@ -17,12 +17,14 @@ function facilityReadingCard({name,description,area,index,guide,city}) {
   card.append(heading,paragraph);
   const sentences=description.match(/[^。]+。?/g)||[description];
   const tools=make('div','facility-reading-actions'),select=make('select');
-  select.setAttribute('aria-label',name+'の地図・ルートの対象施設');
+  select.setAttribute('aria-label',name+'のGoogle検索・地図・ルートの対象施設');
   for(const choice of choices){const option=make('option','',choice);option.value=choice;select.append(option);}
   if(choices.length>1)tools.append(select);
+  const google=link('Google検索',`https://www.google.com/search?q=${encodeURIComponent(city+' '+select.value)}`,'facility-google-button');
+  UI.set(google,'search',select.value+'をGoogleで検索（新しいタブ）','Google検索');tools.append(google);
   const maps=link('地図',`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(city+' '+select.value)}`,'facility-map-link');
   UI.set(maps,'map',select.value+'をGoogleマップで確認','地図');tools.append(maps);
-  select.addEventListener('change',()=>{maps.href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(city+' '+select.value)}`;UI.set(maps,'map',select.value+'をGoogleマップで確認','地図');});
+  select.addEventListener('change',()=>{google.href=`https://www.google.com/search?q=${encodeURIComponent(city+' '+select.value)}`;UI.set(google,'search',select.value+'をGoogleで検索（新しいタブ）','Google検索');maps.href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(city+' '+select.value)}`;UI.set(maps,'map',select.value+'をGoogleマップで確認','地図');});
   if(routePlanner){
     const add=button('','facility-add-route',()=>routePlanner.findPlace(select.value));
     UI.set(add,'plus','選択した施設の位置を確認してルートに追加','ルート');tools.append(add);

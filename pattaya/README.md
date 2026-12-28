@@ -2,6 +2,10 @@
 
 Public URL: https://socha.github.io/thai-map/pattaya/
 
+Edition v23 adds an explicit Google Search button to every entry and 8 named
+dining destinations, bringing this edition to 35 entries in 13 areas. Branch
+names, Japanese search aliases and official reference links are included.
+
 Content edition p2 (2026-12-28): all 13 areas expanded. Detail copy totals
 12,266 Japanese characters (mean 944 per area, range 863–1,099), compared with
 the Bangkok edition's mean of 712. The measure includes overview, destination
