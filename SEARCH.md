@@ -1,12 +1,13 @@
 # Place search
 
-Google integration is implemented for both destinations. It remains disabled until
-the owner supplies a restricted browser API key and finishes the billing/quota and
-live API checks in [GOOGLE-MAPS-SETUP.md](GOOGLE-MAPS-SETUP.md). The Pages workflow
+Google integration is implemented for both destinations and has been verified
+against the live APIs, including the previously missing Tonsoi Hathairat hotel.
+Billing, the restricted browser key and daily quota limits are configured; see
+[GOOGLE-MAPS-SETUP.md](GOOGLE-MAPS-SETUP.md). The Pages workflow
 generates `maps-config.json` from `GOOGLE_MAPS_API_KEY` and `GOOGLE_MAPS_ENABLED`.
 Google results are saved/shared by Place ID only; their names/coordinates are
 resolved into memory when displayed. The following describes the default Photon
-mode, retained while Google is not configured.
+mode, retained for local development and when Google is explicitly disabled.
 
 `place-names.js` expands common Japanese hotel and area names into provider search
 names, including hiragana, half-width kana, spaces and middle dots. Unknown names
