@@ -173,33 +173,17 @@ function openArea(area,origin='link') {
   const body=make('div','detail-body'),main=make('div','detail-main'),aside=make('aside','detail-aside');
   const guide=AREA_GUIDES[area.id];
   const quick=make('p','detail-quick',guide.overview.split('。')[0]+'。');hero.insertBefore(quick,actions);
-  const highlights=make('section','detail-highlights');highlights.append(make('h3','','見どころと楽しみ方'));
+  const areaActions=make('section','area-secondary-actions');areaActions.append(make('h3','','この地域の操作'),actions);aside.append(areaActions);
+  const highlights=make('section','detail-highlights');highlights.append(make('h3','','施設・店と見どころ'),make('p','facility-reading-hint','名前をタップするとGoogle検索。説明はそのまま続けて読めます。'));
   const facilitySearch=make('input');facilitySearch.type='search';facilitySearch.className='facility-filter';facilitySearch.placeholder='この地域の施設を絞り込む';facilitySearch.setAttribute('aria-label',area.name+'の施設・見どころを絞り込む');highlights.append(facilitySearch);
   const facilityEmpty=make('p','facility-empty','一致する施設がありません。検索語を変えてください。');facilityEmpty.hidden=true;
   for(const [highlightIndex,[name,description]] of guide.highlights.entries()) {
-    const card=make('article','facility-card');card.dataset.search=normalize(name+' '+description);
-    const item=make('details','detail-highlight'),heading=make('h4','',name),summary=make('summary'),paragraph=make('div','facility-description');
-    const teaser=make('span','facility-teaser',description.split('。')[0]+'。');summary.append(heading,teaser);
-    const sentences=description.match(/[^。]+。?/g)||[description];
-    for(const sentence of sentences){const line=make('p');line.append(linkedText(sentence));paragraph.append(line);}
-    item.append(summary,paragraph);card.append(item);
-    if(routePlanner) {
-      termPattern.lastIndex=0;const choices=FACILITY_OPTIONS[name]||[...new Set([...name.matchAll(termPattern)].map(m=>m[0]))];if(!choices.length)choices.push(name);
-      const tools=make('div','highlight-route-tools'),select=make('select');select.setAttribute('aria-label',name+'からルートに追加する施設');
-      for(const choice of choices){const option=make('option','',choice);option.value=choice;select.append(option);}
-      if(choices.length>1)tools.append(select);
-      const add=button('＋ 位置を確認してルートへ','',()=>routePlanner.findPlace(select.value));UI.set(add,'route','施設の位置を確認してルートに追加','ルートへ');tools.append(add);item.append(tools);
-      const quickAdd=button('','facility-quick-add',()=>{if(choices.length===1)routePlanner.findPlace(choices[0]);else{item.open=true;select.focus({preventScroll:true});tools.scrollIntoView({block:'nearest',behavior:'smooth'});}});UI.set(quickAdd,'plus',name+'をルートに追加');card.append(quickAdd);
-      const maps=link('地図で見る',`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(select.value+' Bangkok')}`,'facility-map-link');UI.set(maps,'map',select.value+'をGoogleマップで確認','地図');tools.append(maps);
-      select.addEventListener('change',()=>{maps.href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(select.value+' Bangkok')}`;UI.set(maps,'map',select.value+'をGoogleマップで確認','地図');});
-      card.append(facilityCompare.choice({key:area.id+':'+highlightIndex,name,area:area.name,sentences,walk:guide.walk.split('。')[0]+'。',choices}));
-    }
-    highlights.append(card);
+    highlights.append(facilityReadingCard({name,description,area,index:highlightIndex,guide,city:'パタヤ'}));
   }
   highlights.append(facilityEmpty);
   facilitySearch.addEventListener('input',()=>{const words=normalize(facilitySearch.value.trim()).split(/\s+/).filter(Boolean);let count=0;for(const card of highlights.querySelectorAll('.facility-card')){card.hidden=!words.every(w=>card.dataset.search.includes(w));if(!card.hidden)count++;}facilityEmpty.hidden=count>0;});
   const references=make('p','route-hint');references.append(document.createTextNode('参考・公式案内：'));for(const [i,url] of (area.sources||[]).entries())references.append(link('情報 '+(i+1)+' ↗',url),' ');
-  main.append(references);
+  aside.append(references);
   main.append(highlights,detailSection('この街について',guide.overview),detailSection('街歩きの組み立て方',guide.walk),detailSection('訪ねるときのヒント',VISIT_TIPS[area.id-1]),detailSection('ほかにも立ち寄りたい場所',area.guide,'detail-original'));
   const transport=area.summary.split('。').filter(s=>/BTS|MRT|ARL|空港|駅|バス|鉄道/.test(s));
   main.append(detailSection('移動の手がかり',transport.length?transport.join('。')+'。訪問する施設の名称で、駅からの経路を確認してください。':'訪問したい施設を先に決め、施設名で経路を確認すると移動を組み立てやすくなります。'));
@@ -222,7 +206,7 @@ function openArea(area,origin='link') {
     aside.append(sources);
   }
   const contents=make('nav','detail-contents');contents.setAttribute('aria-label','説明の見出しへ移動');
-  const destinations=[['見どころ',highlights],['街の紹介',main.children[1]],['歩き方',main.children[2]]];
+  const destinations=[['施設・店',highlights],['街の紹介',main.querySelectorAll('.detail-fold')[0]],['歩き方',main.querySelectorAll('.detail-fold')[1]]];
   if(origin==='list')destinations.push(['地図',aside.querySelector('.detail-map-section')]);
   for(const [label,target] of destinations) {
     target.tabIndex=-1;

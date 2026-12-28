@@ -45,7 +45,7 @@ const facilityCompare=(()=>{
       const td=el('td'),select=el('select');select.setAttribute('aria-label',entry.name+'から追加する施設を選択');
       for(const name of entry.choices){const option=el('option',name);option.value=name;select.append(option);}if(entry.choices.length>1)td.append(select);
       const map=el('a','地図 ↗');map.target='_blank';map.rel='noopener noreferrer';
-      const sync=()=>map.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(select.value+' Bangkok');select.addEventListener('change',sync);sync();
+      const sync=()=>map.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(select.value+' Pattaya');select.addEventListener('change',sync);sync();
       const add=action('＋ ルート',()=>{routePlanner?.findPlace(select.value);},'compare-add');td.append(map,add);actions.append(td);
     }
     content.append(actions);table.append(content);host.append(table);
