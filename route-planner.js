@@ -20,7 +20,7 @@ class RoutePlanner {
     this.saveStatus.textContent=invalid?'保存済みルートを読み込めませんでした。編集すると新しい内容で保存します。':this.state.s.length?'保存済みのルートを読み込みました。':'追加・並べ替えは自動で保存されます。';
     document.querySelector('#route-name').value=this.state.n;document.querySelector('#route-mode').value=this.state.m;
     this.bind('nav-route',()=>this.open());this.bind('close-route',()=>this.dialog.close());
-    for(const [id,selector] of [['route-view-list','.route-editor'],['route-view-map','.route-map-panel']])this.bind(id,()=>{const target=document.querySelector(selector);this.dialog.scrollTo({top:target.getBoundingClientRect().top-this.dialog.getBoundingClientRect().top+this.dialog.scrollTop-this.dialog.querySelector('.dialog-top').offsetHeight-12,behavior:'smooth'});});
+    for(const [id,selector] of [['route-view-list','.route-editor'],['route-view-map','.route-map-panel']])this.bind(id,()=>{const target=document.querySelector(selector);const host=this.scrollHost();host.scrollTo({top:target.getBoundingClientRect().top-host.getBoundingClientRect().top+host.scrollTop-(host===this.dialog?this.dialog.querySelector('.dialog-top').offsetHeight:0)-12,behavior:'smooth'});});
     this.bind('route-search',()=>this.findPlace(''));
     this.bind('route-use-saved',()=>{savedPlaces.open();document.querySelector('.dialog-saved-places').open=true;document.querySelector('.dialog-saved-places').scrollIntoView({block:'nearest'});});
     this.bind('route-calculate',()=>this.calculate());this.bind('route-fit',()=>this.fit());this.bind('route-save-retry',()=>this.save());
@@ -118,13 +118,14 @@ class RoutePlanner {
 
     if(this.result)this.showResult(this.result);
   }
+  scrollHost() {return this.dialog.classList.contains('mobile-action-sheet')?this.dialog.querySelector('.dialog-scroll'):this.dialog;}
   startDrag(e,item,handle) {
     if(e.button!==0||this.state.s.length<2)return;e.preventDefault();
     this.drag={item,handle,pointer:e.pointerId,y:e.clientY,x:e.clientX,changed:false};item.classList.add('is-dragging');this.list.setPointerCapture(e.pointerId);
     const scroll=()=>{
       if(!this.drag)return;
-      const r=this.dialog.getBoundingClientRect(),y=this.drag.y;
-      if(y<this.dialog.querySelector('.dialog-top').getBoundingClientRect().bottom+20)this.dialog.scrollTop-=12;else if(y>r.bottom-70)this.dialog.scrollTop+=12;
+      const host=this.scrollHost(),r=host.getBoundingClientRect(),y=this.drag.y;
+      if(y<r.top+20)host.scrollTop-=12;else if(y>r.bottom-45)host.scrollTop+=12;
       this.placeDrag();this.dragFrame=requestAnimationFrame(scroll);
     };this.dragFrame=requestAnimationFrame(scroll);
   }

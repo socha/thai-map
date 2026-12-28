@@ -70,7 +70,7 @@ function updateSaveButton(el) {
   el.setAttribute('aria-pressed',String(active));
   el.textContent=el.classList.contains('detail-save')?(active?'★ 保存済み':'☆ この地域を保存'):(active?'★':'☆');
   el.setAttribute('aria-label',`${area?.name || ''}を${active?'保存から外す':'保存する'}`);
-  UI.set(el,'star',el.getAttribute('aria-label'));
+  UI.set(el,'star',el.getAttribute('aria-label'),el.classList.contains('dock-save')?(active?'保存済み':'保存'):'');
 }
 function toggleSaved(id) {
   if(saved.has(id)) saved.delete(id);else saved.add(id);
@@ -215,7 +215,8 @@ function openArea(area,origin='link') {
   }
   const dock=make('div','detail-dock');
   const back=button('','',()=>areaDialog.close());UI.set(back,'map',origin==='map'?'地図に戻る':'一覧に戻る',origin==='map'?'地図へ':'一覧へ');
-  const trip=button('','',()=>routePlanner?.open());UI.set(trip,'route','ルートを編集','ルート');dock.append(back,facilityCompare.launch(),trip);
+  const keep=saveButton(area,true);keep.classList.add('dock-save');updateSaveButton(keep);
+  const trip=button('','',()=>routePlanner?.open());UI.set(trip,'route','ルートを編集','ルート');dock.append(back,keep,facilityCompare.launch(),trip);
   body.append(main,aside);content.append(hero,contents,body,dock);facilityCompare.update();
   document.body.classList.add('modal-open');if(!areaDialog.open) areaDialog.showModal();areaDialog.scrollTop=0;$('#close-detail').focus({preventScroll:true});
   history.replaceState(null,'',location.pathname+location.search+`#area-${area.id}`);

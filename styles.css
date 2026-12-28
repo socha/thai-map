@@ -160,3 +160,31 @@
 .facility-reading-actions .facility-google-button{background:#14594f;color:#fff;border-color:#14594f;text-decoration:none}.facility-reading-actions .icon-action{padding:8px 9px}.facility-reading-actions .compare-toggle{min-width:50px;padding:8px 9px}
 
 .google-attribution{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;font:12px/1.5 Arial,sans-serif;color:#5e5e5e}.google-attribution>span{white-space:nowrap}.google-attribution a{color:inherit}
+
+/* Mobile sheets: one content scroller, with actions always above the viewport edge. */
+@media(max-width:760px){
+ dialog.mobile-action-sheet[open]{display:flex;flex-direction:column;position:fixed;inset:auto 0 var(--sheet-bottom,0px);margin:0;width:100%;max-width:100%;height:min(91dvh,var(--sheet-height,91dvh));max-height:var(--sheet-height,91dvh);overflow:hidden;border-radius:18px 18px 0 0;padding:0}
+ .mobile-action-sheet>.dialog-top{flex:0 0 auto;position:relative;top:auto;min-height:52px}
+ .mobile-action-sheet>.dialog-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;scroll-padding:12px;-webkit-overflow-scrolling:touch}
+ .mobile-action-sheet>.route-layout{display:flex;flex-direction:column;gap:18px}
+ .mobile-action-sheet>.route-layout>section{flex:0 0 auto}
+ .mobile-action-dock{flex:0 0 auto;position:relative;z-index:1101;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid #c9d5c5;background:#f7f5ee;box-shadow:0 -4px 14px #173b420a}
+ .dock-buttons{display:flex;gap:8px;align-items:stretch}
+ .dock-buttons>button{flex:1;min-width:0;min-height:48px;margin:0!important;padding:8px!important;border-radius:10px;font-size:12px;white-space:nowrap;justify-content:center}
+ .dock-buttons>button svg{width:19px;height:19px;flex:none}
+ .dock-selection{margin:0 0 8px;font-size:12px;font-weight:650;line-height:1.5;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ .mobile-action-sheet #hotel-results{max-height:none;overflow:visible}
+ .mobile-action-sheet #hotel-preview{height:clamp(150px,28dvh,220px)}
+ .mobile-action-dock .memo-actions{display:flex;margin:0;gap:10px}
+ .mobile-action-dock .memo-actions #save-memo{flex:1;min-height:48px;width:auto;max-width:none;order:2;font-size:14px}
+ .mobile-action-dock .memo-actions #clear-memo{min-width:48px;min-height:48px}
+ .mobile-action-dock #memo-status{font-size:12px;line-height:1.5;margin:0 0 8px;overflow-wrap:anywhere}
+ .mobile-action-dock .route-mode-row{display:flex;align-items:center;gap:8px;margin:0;flex-wrap:nowrap}
+ .mobile-action-dock .route-mode-row label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .mobile-action-dock .route-mode-row select{flex:1;min-width:0;min-height:48px;width:auto;font-size:16px}
+ .mobile-action-dock #route-calculate{flex:0 0 auto;min-height:48px;padding:10px 14px;font-size:13px}
+ .mobile-action-dock #route-import-confirm{min-height:48px;padding:10px 14px;border-radius:10px;font-size:14px;font-weight:700}
+ .mobile-action-sheet #memo-text{min-height:120px;max-height:45dvh;font-size:16px}
+ .detail-dock button{flex-direction:column;gap:2px;min-width:0;padding:6px 4px!important;font-size:11px;line-height:1.3}
+ .detail-dock button svg{width:18px;height:18px}
+}
