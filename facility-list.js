@@ -4,17 +4,18 @@
 function facilityReadingCard({name,description,area,index,guide,city}) {
   const card=make('article','facility-card facility-reading-card');
   card.dataset.search=normalize(name+' '+description);
-  termPattern.lastIndex=0;
-  const choices=FACILITY_OPTIONS[name]||[...new Set([...name.matchAll(termPattern)].map(m=>m[0]))];
-  if(!choices.length)choices.push(name);
+  // Only curated place names are destinations; descriptive headings are plain text.
+  const choices=FACILITY_OPTIONS[name]||[];
   const heading=make('h4','facility-name-links');
+  if(!choices.length)heading.textContent=name;
   for(const choice of choices){
     const search=link(choice,`https://www.google.com/search?q=${encodeURIComponent(city+' '+choice)}`,'facility-google-link');
     search.setAttribute('aria-label',choice+'をGoogleで検索（新しいタブ）');
     heading.append(search);
   }
-  const paragraph=make('p','facility-reading-description');paragraph.append(linkedText(description));
+  const paragraph=make('p','facility-reading-description',description);
   card.append(heading,paragraph);
+  if(!choices.length)return card;
   const sentences=description.match(/[^。]+。?/g)||[description];
   const tools=make('div','facility-reading-actions'),select=make('select');
   select.setAttribute('aria-label',name+'のGoogle検索・地図・ルートの対象施設');
