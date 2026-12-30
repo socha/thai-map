@@ -57,8 +57,60 @@ const MapServices = (() => {
     })();return initialization;
   }
   function tiles(target,onError) {
-    const layer=L.gridLayer.googleMutant({type:'roadmap',maxZoom:20});
-    layer.on('error',onError);layer.addTo(target);return layer;
+    // Keep Leaflet's saved pins, GPS and routes, but let the native basemap
+    // receive gestures and POI clicks. Image-only tiles cannot identify a POI.
+    const NativeBasemap=L.Layer.extend({
+      onAdd(map) {
+        this.host=L.DomUtil.create('div','native-google-map',map.getContainer());
+        map.getContainer().classList.add('has-native-google-map');
+        this.handlers=['dragging','touchZoom','doubleClickZoom','scrollWheelZoom','boxZoom','keyboard']
+          .filter(name=>map[name]?.enabled());
+        this.handlers.forEach(name=>map[name].disable());
+        this.fromLeaflet=()=>{
+          if(!this.native||this.syncing)return;
+          const c=map.getCenter(),g=this.native.getCenter(),z=map.getZoom();
+          if(g&&this.native.getZoom()===z&&map.project(c,z).distanceTo(map.project([g.lat(),g.lng()],z))<0.75)return;
+          this.native.moveCamera({center:{lat:c.lat,lng:c.lng},zoom:z});
+        };
+        this.resize=()=>{if(this.native){google.maps.event.trigger(this.native,'resize');this.fromLeaflet();}};
+        this.ready=()=>{
+          if(!this._map)return;
+          try {
+            const c=map.getCenter();
+            this.native=new google.maps.Map(this.host,{
+              center:{lat:c.lat,lng:c.lng},zoom:map.getZoom(),mapTypeId:'roadmap',
+              renderingType:google.maps.RenderingType.RASTER,isFractionalZoomEnabled:false,
+              minZoom:0,maxZoom:20,tilt:0,disableDefaultUI:true,clickableIcons:true,
+              gestureHandling:'greedy',scrollwheel:false,keyboardShortcuts:true
+            });
+            this.listeners=[this.native.addListener('bounds_changed',()=>{
+              const c=this.native.getCenter(),z=this.native.getZoom();
+              if(!c||!Number.isFinite(z)||!this._map)return;
+              const current=map.getCenter();
+              if(map.getZoom()===z&&map.project(current,z).distanceTo(map.project([c.lat(),c.lng()],z))<0.75)return;
+              this.syncing=true;
+              try {map.setView([c.lat(),c.lng()],z,{animate:false,reset:true});}finally{this.syncing=false;}
+            }),this.native.addListener('click',event=>{
+              if(!event.placeId)return;
+              event.stop();
+              // A Maps URL uses the clicked ID directly: no search/details call.
+              const point=event.latLng;
+              const url=placeURL({id:'G:'+event.placeId,lat:point?.lat(),lng:point?.lng()});
+              window.open(url,'_blank','noopener,noreferrer');
+            })];
+          }catch(error){this.fire('error',{error});}
+        };
+        map.on('move zoomend',this.fromLeaflet);map.on('resize',this.resize);
+        map.whenReady(this.ready);
+      },
+      onRemove(map) {
+        map.off('load',this.ready);map.off('move zoomend',this.fromLeaflet);map.off('resize',this.resize);
+        (this.listeners||[]).forEach(listener=>listener.remove());
+        this.native=null;this.host.remove();map.getContainer().classList.remove('has-native-google-map');
+        if(map.getContainer()._leaflet_id)this.handlers.forEach(name=>map[name].enable());
+      }
+    });
+    const layer=new NativeBasemap();layer.on('error',onError);layer.addTo(target);return layer;
   }
   function normalize(place) {
     if(!place?.id||!place.location)return null;

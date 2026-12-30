@@ -1,0 +1,19 @@
+/* The native Google canvas receives taps; Leaflet only handles its overlays. */
+.native-google-map{position:absolute;inset:0;z-index:0}
+.has-native-google-map>.leaflet-map-pane{pointer-events:none}
+.has-native-google-map .leaflet-marker-icon.leaflet-interactive,
+.has-native-google-map .leaflet-interactive,
+.has-native-google-map .leaflet-popup{pointer-events:auto}
+/* Leave Google's logo, terms and attribution visible below our controls. */
+.has-native-google-map>.leaflet-control-container .leaflet-bottom{bottom:24px}
+.native-google-map img{max-width:none}
+.map-fullscreen-control button{display:grid;place-items:center;width:44px;height:44px;padding:10px;border:1px solid #ccd7cc;border-radius:10px;background:white;color:#183b32;box-shadow:0 2px 8px #0002;cursor:pointer}
+.map-fullscreen-control svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.map-fullscreen-control button:focus-visible{outline:3px solid #167356;outline-offset:2px}
+body>.map-panel.map-expanded{position:fixed;inset:0;top:0;width:100%;height:100vh;height:100dvh;z-index:2000;border:0;border-radius:0;margin:0}
+body>.map-expanded #map{height:100%;width:100%}
+body>.map-expanded>.map-stage{height:100%;width:100%}
+body>.map-expanded>:not(#map):not(.map-stage){display:none}
+.map-expanded .leaflet-top{top:env(safe-area-inset-top,0px)}
+.map-expanded .leaflet-right{right:env(safe-area-inset-right,0px)}
+.map-expanded .leaflet-bottom{bottom:calc(24px + env(safe-area-inset-bottom,0px))!important}
