@@ -48,3 +48,67 @@ function japanesePlaceQuery(input) {
   }).replace(/[・･]/g,' ').replace(/\s+/g,' ').trim().replace(/^ザ (?=[A-Za-z])/,'The ').replace(/ バイ (?=[A-Za-z])/g,' by ');
   return {query,changed,untranslated:/[ぁ-ゖァ-ヶ一-龯]/.test(query)};
 }
+
+// v34: Suvarnabhumi airport and surrounding neighborhoods.
+JAPANESE_PLACE_NAMES.push(...[
+  [
+    "マジック・フード・ポイント（空港1階）",
+    "Magic Food Point Suvarnabhumi Airport"
+  ],
+  [
+    "ホックリー鶏飯（空港マジック・フード・ポイント）",
+    "ข้าวมันไก่ฮกลี้ สนามบินสุวรรณภูมิ"
+  ],
+  [
+    "ナイフア鶏飯（キンケーオ通り）",
+    "ข้าวมันไก่นายฮั่ว กิ่งแก้ว"
+  ],
+  [
+    "トー・ルンロート魚団子麺（キンケーオ58）",
+    "ต.รุ่งโรจน์ ลูกชิ้นปลา Tornoodle กิ่งแก้ว 58"
+  ],
+  [
+    "ソムポン牛煮込み麺（ラートクラバン）",
+    "สมปองก๋วยเตี๋ยวเนื้อตุ๋น ลาดกระบัง"
+  ],
+  [
+    "セープ・ステーション（ラートクラバン14/2）",
+    "แซ่บ Station ลาดกระบัง 14/2"
+  ],
+  [
+    "パースのナムプリックご飯（ザ・パセオ・ラートクラバン）",
+    "นึกถึงแม่ ข้าวคลุกน้ำพริกป้าสุ The Paseo Latkrabang"
+  ],
+  [
+    "ザ・パセオ・モール（ラートクラバン）",
+    "The Paseo Mall Lat Krabang"
+  ],
+  [
+    "ロビンソン・ライフスタイル・ラートクラバン",
+    "Robinson Lifestyle Latkrabang"
+  ],
+  [
+    "ワット・ラーンブン",
+    "Wat Lan Boon Lat Krabang"
+  ],
+  [
+    "ワット・ラーンブン市場",
+    "Wat Lan Boon Market Lat Krabang"
+  ],
+  [
+    "ワット・キンケーオ",
+    "Wat King Kaew Samut Prakan"
+  ],
+  [
+    "フアタケー旧市場",
+    "Hua Takhe Old Market"
+  ],
+  [
+    "ハッピー・アンド・ヘルシー・バイクレーン（HHBL）",
+    "Happy and Healthy Bike Lane Suvarnabhumi"
+  ],
+  [
+    "エアポート・レール・リンク・スワンナプーム駅",
+    "Suvarnabhumi Airport Rail Link Station"
+  ]
+]);
