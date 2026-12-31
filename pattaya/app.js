@@ -18,7 +18,7 @@ const markers=new Map();
 let saved=new Set();
 try {
   const data=JSON.parse(localStorage.getItem('pattaya-saved-areas') || '[]');
-  if(Array.isArray(data)) saved=new Set(data.filter(n=>Number.isInteger(n) && n>=1 && n<=17));
+  if(Array.isArray(data)) saved=new Set(data.filter(n=>Number.isInteger(n) && n>=1 && n<=20));
 } catch { /* Saving remains available for this visit if storage is disabled. */ }
 
 function make(tag,className='',value='') {
@@ -254,7 +254,7 @@ window.addEventListener('hashchange',openHash);
 async function init() {
   await MapServices.init();
   try {
-    const response=await fetch('areas.json?v=25');if(!response.ok) throw new Error('areas');areas=await response.json();
+    const response=await fetch('areas.json?v=35');if(!response.ok) throw new Error('areas');areas=await response.json();
     const categories=[...new Set(areas.map(a=>a.category))];if(!categories.includes(category)) category='all';
     for(const value of categories) {const option=make('option','',value);option.value=value;$('#category').append(option);}
     for(const [key,label] of THEMES) {const el=button(label,'',()=>{theme=key;render();});el.dataset.theme=key;$('#themes').append(el);}

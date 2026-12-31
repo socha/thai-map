@@ -19,7 +19,7 @@ const markers=new Map();
 let saved=new Set();
 try {
   const data=JSON.parse(localStorage.getItem('bangkok-saved-areas') || '[]');
-  if(Array.isArray(data)) saved=new Set(data.filter(n=>Number.isInteger(n) && n>=1 && n<=53));
+  if(Array.isArray(data)) saved=new Set(data.filter(n=>Number.isInteger(n) && n>=1 && n<=56));
 } catch { /* Saving remains available for this visit if storage is disabled. */ }
 
 function make(tag,className='',value='') {
@@ -158,7 +158,7 @@ function openArea(area,origin='link') {
   const hero=make('div','detail-hero'),kicker=make('div','detail-kicker');kicker.append(make('span','number',String(area.id).padStart(2,'0')),make('span','badge',area.category));
   const title=make('h2','',area.name);title.id='detail-title';const actions=make('div','detail-actions');
   $('#area-dialog .dialog-top>span').textContent=area.name;
-  actions.append(saveButton(area,true),button('✎ メモ','detail-memo',()=>personalMemo.open()),button('リンクをコピー','',()=>copyAreaLink(area)),link('Google マップで地域を検索 ↗',`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('バンコク '+area.name)}`));
+  actions.append(saveButton(area,true),button('✎ メモ','detail-memo',()=>personalMemo.open()),button('リンクをコピー','',()=>copyAreaLink(area)),link('Google マップで地域を検索 ↗',`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((area.searchCity||'バンコク')+' '+area.name)}`));
   hero.append(kicker,title,actions);
   if(savedPlaces) actions.append(button('ホテル・保存した場所','',()=>savedPlaces.open()));
   if(routePlanner)actions.append(button('ルートを編集','detail-route',()=>routePlanner.open()));
@@ -170,7 +170,7 @@ function openArea(area,origin='link') {
   const facilitySearch=make('input');facilitySearch.type='search';facilitySearch.className='facility-filter';facilitySearch.placeholder='この地域の施設を絞り込む';facilitySearch.setAttribute('aria-label',area.name+'の施設・見どころを絞り込む');highlights.append(facilitySearch);
   const facilityEmpty=make('p','facility-empty','一致する施設がありません。検索語を変えてください。');facilityEmpty.hidden=true;
   for(const [highlightIndex,[name,description]] of guide.highlights.entries()) {
-    highlights.append(facilityReadingCard({name,description,area,index:highlightIndex,guide,city:'バンコク'}));
+    highlights.append(facilityReadingCard({name,description,area,index:highlightIndex,guide,city:area.searchCity||'バンコク'}));
   }
   highlights.append(facilityEmpty);
   facilitySearch.addEventListener('input',()=>{const words=normalize(facilitySearch.value.trim()).split(/\s+/).filter(Boolean);let count=0;for(const card of highlights.querySelectorAll('.facility-card')){card.hidden=!words.every(w=>card.dataset.search.includes(w));if(!card.hidden)count++;}facilityEmpty.hidden=count>0;});
@@ -264,7 +264,7 @@ window.addEventListener('hashchange',openHash);
 async function init() {
   await MapServices.init();
   try {
-    const response=await fetch('areas.json?v=34');if(!response.ok) throw new Error('areas');areas=await response.json();
+    const response=await fetch('areas.json?v=35');if(!response.ok) throw new Error('areas');areas=await response.json();
     const categories=[...new Set(areas.map(a=>a.category))];if(!categories.includes(category)) category='all';
     for(const value of categories) {const option=make('option','',value);option.value=value;$('#category').append(option);}
     for(const [key,label] of THEMES) {const el=button(label,'',()=>{theme=key;render();});el.dataset.theme=key;$('#themes').append(el);}

@@ -37,7 +37,7 @@ const JAPANESE_PLACE_NAMES = [
 
 function japanesePlaceQuery(input) {
   const normalize = value => value.normalize('NFKC').replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));
-  const entries=JAPANESE_PLACE_NAMES.map(([ja,en])=>[normalize(ja),en]).sort((a,b)=>b[0].length-a[0].length);
+  const entries=JAPANESE_PLACE_NAMES.map(([ja,en])=>[normalize(ja).replace(/[\s・･]/g,''),en]).sort((a,b)=>b[0].length-a[0].length);
   const escape=value=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   const pattern=new RegExp(entries.map(([ja])=>Array.from(ja).map(escape).join('[\\s・･]*')).join('|'),'gi');
   const names=new Map(entries.map(([ja,en])=>[ja.toLowerCase(),en]));
@@ -110,5 +110,117 @@ JAPANESE_PLACE_NAMES.push(...[
   [
     "エアポート・レール・リンク・スワンナプーム駅",
     "Suvarnabhumi Airport Rail Link Station"
+  ]
+]);
+
+// v35: nearby areas and affordable local stops.
+JAPANESE_PLACE_NAMES.push(...[
+  [
+    "シーナコーンクアンカン公園",
+    "Sri Nakhon Khuean Khan Park Bang Kachao"
+  ],
+  [
+    "バーンナムプン水上市場",
+    "Bang Nam Phueng Floating Market"
+  ],
+  [
+    "ワット・バーンナムプンノーク",
+    "Wat Bang Nam Phueng Nok"
+  ],
+  [
+    "シャム闘魚博物館",
+    "Siamese Fighting Fish Gallery Bang Kachao"
+  ],
+  [
+    "プルーム煮込み麺（ペットフン23）",
+    "ก๋วยเตี๋ยวปลื้ม พระประแดง"
+  ],
+  [
+    "ムー・タムルン麺（バーンナムプン市場）",
+    "ก๋วยเตี๋ยวหมูตำลึง บางน้ำผึ้ง"
+  ],
+  [
+    "イムエム（バーンナムプン市場）",
+    "อิ่มเอม ตลาดน้ำบางน้ำผึ้ง"
+  ],
+  [
+    "ルーク・クンタム（バーンナムプン市場）",
+    "ร้านลูกคุณธรรม ตลาดน้ำบางน้ำผึ้ง"
+  ],
+  [
+    "メー・ピムジャイのタコー菓子",
+    "แม่พิมพ์ใจ ขนมตะโก้สูตรโบราณ ตลาดน้ำบางน้ำผึ้ง"
+  ],
+  [
+    "ワット・ポラマイイガワー",
+    "Wat Poramaiyikawat Ko Kret"
+  ],
+  [
+    "コ・クレット・ポッタリー・ビレッジ",
+    "Ko Kret Pottery Village"
+  ],
+  [
+    "ワット・サナームヌア",
+    "Wat Sanam Nuea Pak Kret"
+  ],
+  [
+    "クレット島市場",
+    "Ko Kret Market"
+  ],
+  [
+    "クンデーンのカオチェー（クレット島）",
+    "ข้าวแช่คุณแดง เกาะเกร็ด"
+  ],
+  [
+    "ピーノーイのカオチェー（クレット島）",
+    "ข้าวแช่เกาะเกร็ด พี่หน่อย"
+  ],
+  [
+    "メー・トーントゥームのタイ菓子",
+    "ขนมไทยแม่ทองเติม เกาะเกร็ด"
+  ],
+  [
+    "チャーホームティー（クレット島）",
+    "ร้านชาหอมที เกาะเกร็ด"
+  ],
+  [
+    "ナムウォン・カフェ（クレット島）",
+    "น้ำวน คาเฟ่ เกาะเกร็ด"
+  ],
+  [
+    "サムットプラーカーン・ラーニングパーク＆シティタワー",
+    "Samut Prakan Learning Park and City Tower"
+  ],
+  [
+    "パークナム市場",
+    "Pak Nam Market Samut Prakan"
+  ],
+  [
+    "プラ・サムットチェディー",
+    "Phra Samut Chedi Samut Prakan"
+  ],
+  [
+    "エラワン博物館",
+    "Erawan Museum Samut Prakan"
+  ],
+  [
+    "ジェーヌー鶏飯（パークナム）",
+    "เจ๊หนู ข้าวมันไก่ ปากน้ำ สมุทรปราการ"
+  ],
+  [
+    "クイティアオ・プラーソット（パークナム）",
+    "ก๋วยเตี๋ยวปลาสด ปากน้ำ"
+  ],
+  [
+    "クルア・サームピーノーン（BTSパークナム）",
+    "ครัวสามพี่น้อง BTS ปากน้ำ สมุทรปราการ"
+  ],
+  [
+    "ムックヤーン・パークナム",
+    "หมึกย่างปากน้ำ สมุทรปราการ สุนทรศาลทูล 4"
+  ],
+  [
+    "HAVE A GOOD YUM（パークナム市場）",
+    "HAVE A GOOD YUM ตลาดปากน้ำ"
   ]
 ]);
